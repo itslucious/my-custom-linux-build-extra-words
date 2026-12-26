@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Butt Linux Guide
+Comment=First-boot checklist, USB tips, and custom ujust commands
+Exec=xdg-open /usr/share/butt-linux/GUIDE.txt
+Icon=butt-linux
+Terminal=false
+Type=Application
+Categories=System;Documentation;
+StartupNotify=true

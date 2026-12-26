@@ -1,0 +1,11 @@
+[Unit]
+Description=Enable default Butt Linux GNOME extensions on first login
+After=graphical-session.target
+ConditionPathExists=!%h/.config/butt-linux-extensions-enabled
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/butt-linux-enable-extensions.sh
+
+[Install]
+WantedBy=graphical-session.target

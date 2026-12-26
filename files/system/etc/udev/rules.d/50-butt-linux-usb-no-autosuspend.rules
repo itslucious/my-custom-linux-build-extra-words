@@ -1,0 +1,2 @@
+# Prevent Linux power management from autosuspending USB mass-storage drives
+ACTION=="add|change", SUBSYSTEM=="usb", ATTR{bInterfaceClass}=="08", TEST=="../power/control", ATTR{../power/control}="on"

@@ -1,0 +1,121 @@
+name: Build USB Raw Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "GHCR image tag to convert into a flashable USB raw image"
+        required: true
+        default: "latest"
+      rootfs:
+        description: "Root filesystem for the USB drive (ext4 recommended for flash drives)"
+        required: true
+        default: "ext4"
+        type: choice
+        options:
+          - ext4
+          - btrfs
+
+jobs:
+  build-usb-raw:
+    name: Build Flashable USB Image (.raw.xz)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Free runner disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
+
+      - name: Ensure Podman and xz are installed
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman xz-utils
+
+      - name: Pull Butt Linux container image
+        env:
+          IMAGE_TAG: ${{ inputs.tag }}
+        run: |
+          IMAGE_REF="ghcr.io/${GITHUB_REPOSITORY,,}:${IMAGE_TAG}"
+          echo "IMAGE_REF=${IMAGE_REF}" >> "$GITHUB_ENV"
+          sudo podman pull "${IMAGE_REF}"
+
+      - name: Build raw USB disk image with bootc-image-builder
+        env:
+          ROOTFS: ${{ inputs.rootfs }}
+        run: |
+          mkdir -p output
+          sudo podman run \
+            --rm \
+            --privileged \
+            --pull=newer \
+            --security-opt label=type:unconfined_t \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            -v "$PWD/output:/output" \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type raw \
+            --rootfs "${ROOTFS}" \
+            "${IMAGE_REF}"
+          sudo chown -R "$(id -u):$(id -g)" output
+          ls -lh output/image/
+
+      - name: Make EFI System Partition NVRAM-safe for removable USB boot
+        run: |
+          set -euo pipefail
+          LOOP_DEV=$(sudo losetup --find --show --partscan output/image/disk.raw)
+          MOUNT_DIR=$(mktemp -d)
+          cleanup() {
+            sudo umount "${MOUNT_DIR}" 2>/dev/null || true
+            rmdir "${MOUNT_DIR}" 2>/dev/null || true
+            sudo losetup -d "${LOOP_DEV}" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          ESP_PART=$(lsblk -lnpo NAME,FSTYPE "${LOOP_DEV}" | awk '$2=="vfat" {print $1; exit}')
+          if [[ -z "${ESP_PART}" ]]; then
+            echo "ERROR: Could not locate vfat EFI System Partition in disk.raw"
+            lsblk -f "${LOOP_DEV}"
+            exit 1
+          fi
+
+          sudo mount "${ESP_PART}" "${MOUNT_DIR}"
+          echo "=== EFI contents BEFORE ==="
+          sudo find "${MOUNT_DIR}" -maxdepth 4 -ls
+
+          # Remove fallback binaries/CSVs that write permanent entries into laptop UEFI NVRAM
+          sudo find "${MOUNT_DIR}/EFI/BOOT" -maxdepth 1 -iname 'fbx64.efi' -delete || true
+          sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 \( -iname 'BOOTX64.CSV' -o -iname 'BOOT.CSV' \) -delete || true
+
+          # Ensure shim (EFI/BOOT/BOOTX64.EFI) can chain directly to GRUB in EFI/BOOT
+          GRUB_EFI=$(sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 -iname 'grubx64.efi' | head -n 1 || true)
+          GRUB_CFG=$(sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 -iname 'grub.cfg' | head -n 1 || true)
+
+          if [[ -n "${GRUB_EFI}" && ! -f "${MOUNT_DIR}/EFI/BOOT/grubx64.efi" ]]; then
+            sudo cp -v "${GRUB_EFI}" "${MOUNT_DIR}/EFI/BOOT/grubx64.efi"
+          fi
+          if [[ -n "${GRUB_CFG}" && ! -f "${MOUNT_DIR}/EFI/BOOT/grub.cfg" ]]; then
+            sudo cp -v "${GRUB_CFG}" "${MOUNT_DIR}/EFI/BOOT/grub.cfg"
+          fi
+
+          echo "=== EFI contents AFTER ==="
+          sudo find "${MOUNT_DIR}" -maxdepth 4 -ls
+
+      - name: Compress raw image (.raw.xz)
+        run: |
+          xz -T0 -3 -v output/image/disk.raw
+          mv output/image/disk.raw.xz output/butt-linux.raw.xz
+          ls -lh output/butt-linux.raw.xz
+
+      - name: Upload downloadable USB image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: butt-linux-usb-raw
+          path: output/butt-linux.raw.xz
+          retention-days: 5
+          compression-level: 0

@@ -1,0 +1,95 @@
+========================================================================
+                       WELCOME TO BUTT LINUX
+        Portable Bluefin USB Edition (ThinkPad P14s AMD)
+========================================================================
+
+You can re-open this guide anytime from the App Menu ("Butt Linux Guide")
+or by running `ujust guide` in the Terminal.
+
+
+1. FIRST-BOOT CHECKLIST
+------------------------------------------------------------------------
+[ ] Wait ~10-15 min on first boot for your 11 Flatpak apps to finish
+    auto-installing (you will get a desktop notification when done).
+
+[ ] Battery Charge Limit (80% built into GNOME):
+    Open Settings -> Power -> toggle on "Preserve Battery Health".
+
+[ ] Firefox Account & RAM Cache Tweak (big speed boost for USB!):
+    1. Open Firefox and sign into your Mozilla account to sync.
+    2. Type `about:config` in the address bar -> Accept the Risk.
+    3. Search for `browser.cache.disk.enable` and flip it to `false`.
+       (Keeps browser cache in your 16 GB RAM instead of the USB!)
+
+[ ] Brave Browser & Work Web Apps (Outlook / Gemini):
+    1. Open Brave -> Settings -> Sync to connect your Brave Sync Chain.
+    2. Optional RAM cache tip: if Brave ever feels hitchy on the USB,
+       you can launch it with `--disk-cache-dir=/tmp/brave-cache`.
+    3. Open Outlook (Office 365) or Gemini in Brave, click the menu
+       (three lines) -> Cast, save, and share -> Install page as app.
+
+[ ] Google Drive (built right into GNOME Files):
+    Open Settings -> Online Accounts -> Google -> sign in.
+    Your Google Drive will mount in Files without using USB storage.
+
+[ ] Check GNOME Extensions:
+    Open "Extension Manager" (built into Bluefin) to verify your 3
+    auto-enabled extensions:
+    - Clipboard Indicator (clipboard history in top bar)
+    - Caffeine (keep screen awake toggle)
+    - Tiling Shell (Windows 11-style Snap Layouts)
+
+[ ] Set up Antigravity & Python:
+    Open the Terminal (Ptyxis) and run:
+      ujust install-antigravity
+      ujust setup-python
+
+[ ] Image Viewer & .cbz Files:
+    Open XnView MP (Browser Mode) to browse .cbz archives like folders.
+    To make it default: right-click an image -> Open With -> Always use.
+
+
+2. CUSTOM `ujust` COMMANDS (RUN IN TERMINAL)
+------------------------------------------------------------------------
+  ujust butt-stuff           Checks for OS (version/timestamp), Flatpak
+                             (versions & download sizes), and Homebrew
+                             updates first, asks to confirm, then updates
+                             everything. (Reboot when ready for new OS.)
+
+  ujust health               Full health report: booted Butt Linux OS
+                             & rollback slot, 128 GB USB space, RAM
+                             log usage, ThinkPad battery health & charge
+                             limit, CPU temps, and hardware overview.
+
+  ujust clean-usb            Reclaim space on your 128 GB USB: removes
+                             unused Flatpak runtimes, Homebrew cache,
+                             and unused container data.
+
+  ujust install-antigravity  Installs the official Google Antigravity
+                             Linux .tar.gz from ~/Downloads into
+                             ~/.local/opt/antigravity with a menu icon
+                             (or opens the download page if missing).
+
+  ujust setup-python         Installs `uv` via Homebrew for fast Python
+                             versions, virtualenvs, and `uv pip`.
+
+  ujust guide                Prints this reference guide in the terminal.
+
+  ujust --choose             Interactive menu of all ujust commands.
+
+
+3. QUICK USB & THINKPAD TIPS
+------------------------------------------------------------------------
+- Always Shut Down cleanly before unplugging the flash drive.
+- Prefer Shut Down over long Sleep/Suspend while running off USB
+  (laptop sleep can sometimes reset USB ports on wake).
+- While plugged into AC power, both automatic idle sleep AND closing
+  the lid do nothing (so updates/downloads aren't interrupted). On
+  battery, closing the lid still sleeps normally.
+- BIOS / firmware updates are intentionally disabled in Linux (`fwupd`
+  is masked) so this USB never touches your ThinkPad's BIOS. Update
+  ThinkPad BIOS normally from Windows / Lenovo Vantage.
+- If you ever notice brief AMD Wayland display freezes, you can add
+  `amdgpu.dcdebugmask=0x10` under the `kargs` module in `recipe.yml`
+  (left off by default to preserve full ThinkPad battery life).
+========================================================================

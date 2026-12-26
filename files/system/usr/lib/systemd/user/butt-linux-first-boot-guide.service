@@ -1,0 +1,11 @@
+[Unit]
+Description=Open Butt Linux first-boot reference guide once on first login
+After=graphical-session.target
+ConditionPathExists=!%h/.config/butt-linux-guide-shown
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/butt-linux-first-boot-guide.sh
+
+[Install]
+WantedBy=graphical-session.target

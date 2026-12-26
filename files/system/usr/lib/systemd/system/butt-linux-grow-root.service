@@ -1,0 +1,11 @@
+[Unit]
+Description=Grow Butt Linux root partition to fill USB drive on first boot
+After=local-fs.target
+ConditionPathExists=!/var/lib/butt-linux-root-grown
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/butt-linux-grow-root.sh
+
+[Install]
+WantedBy=multi-user.target

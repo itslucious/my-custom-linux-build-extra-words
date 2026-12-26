@@ -1,45 +1,97 @@
 ---
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
-# image will be published to ghcr.io/<user>/<name>
+# Image will be published to ghcr.io/itslucious/my-custom-linux-build-extra-words
 name: my-custom-linux-build-extra-words
-# description will be included in the image's metadata
-description: This is my personal OS image.
+description: Butt Linux — Portable Bluefin USB OS optimized for Lenovo ThinkPad P14s AMD.
 
-# the base image to build on top of (FROM) and the version tag to use
-base-image: ghcr.io/ublue-os/silverblue-main
-image-version: latest # You can pin to a specific version of Fedora as well
+# Official Bluefin stable base (AMD-ready, non-NVIDIA)
+base-image: ghcr.io/ublue-os/bluefin
+image-version: stable
 
-# module configuration, executed in order
-# you can include multiple instances of the same module
 modules:
+  # 1. Copy custom system configs, branding assets, guide, and scripts into /
   - type: files
     files:
       - source: system
-        destination: / # copies files/system/* (* means everything inside it) into your image's root folder /
+        destination: /
 
+  # 2. Lightweight baked-in system & CLI utilities
   - type: dnf
-    repos:
-      copr:
-        - atim/starship
     install:
       packages:
+        - btop
+        - cloud-utils-growpart
+        - fastfetch
+        - lm_sensors
         - micro
-        - starship
-    remove:
-      packages:
-        # example: removing firefox (in favor of the flatpak)
-        # "firefox" is the main package, "firefox-langpacks" is a dependency
-        - firefox
-        - firefox-langpacks # also remove firefox dependency (not required for all packages, this is a special case)
+        - ncdu
+        - wireguard-tools
 
+  # 3. Default Flathub apps (system scope avoids duplicate apps/runtimes with Bluefin)
   - type: default-flatpaks
     configurations:
-      - notify: true # Send notification after install/uninstall is finished (true/false)
+      - notify: true
         scope: system
-        # If no repo information is specified, Flathub will be used by default
-        install: # system flatpaks we want all users to have and not remove
+        install:
           - org.mozilla.firefox
-          - org.gnome.Loupe
-      - scope: user # Also add Flathub user repo, but no user packages
+          - com.brave.Browser
+          - org.videolan.VLC
+          - com.discordapp.Discord
+          - org.jellyfin.JellyfinDesktop
+          - com.valvesoftware.Steam
+          - com.vysp3r.ProtonPlus
+          - io.github.maniacx.BudsLink
+          - io.missioncenter.MissionCenter
+          - io.github.flattool.Ignition
+          - com.xnview.XnViewMP
+      - scope: user
 
-  - type: signing # this sets up the proper policy & signing files for signed images to work fully
+  # 4. System defaults + Ubuntu font
+  - type: fonts
+    fonts:
+      google-fonts:
+        - Ubuntu
+
+  # 5. Pre-installed GNOME Shell extensions (auto-enabled on first login)
+  - type: gnome-extensions
+    install:
+      - 779   # Clipboard Indicator
+      - 517   # Caffeine
+      - 7065  # Tiling Shell (Windows 11-style Snap Layouts)
+
+  # 6. GNOME desktop defaults (zz9- overrides Bluefin's zz0- defaults)
+  - type: gschema-overrides
+    include:
+      - zz9-butt-linux.gschema.override
+
+  # 7. USB-friendly, bare-metal grow, & BIOS-safe systemd defaults
+  - type: systemd
+    system:
+      enabled:
+        - butt-linux-grow-root.service
+      disabled:
+        - uupd.timer
+      masked:
+        - fwupd.service
+        - fwupd-refresh.timer
+    user:
+      enabled:
+        - butt-linux-enable-extensions.service
+        - butt-linux-first-boot-guide.service
+
+  # 8. Custom Butt Linux ujust helper commands (files/justfiles/butt-linux.just)
+  - type: justfiles
+    validate: true
+
+  # 9. Distro branding in Settings -> About and fastfetch
+  - type: os-release
+    properties:
+      NAME: "Butt Linux"
+      PRETTY_NAME: "Butt Linux"
+      LOGO: "butt-linux"
+
+  # 10. Rebuild initramfs so Plymouth picks up the custom boot splash watermark
+  - type: initramfs
+
+  # 11. Always last: sets up Cosign verification policy for signed image updates
+  - type: signing

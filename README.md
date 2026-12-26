@@ -1,43 +1,36 @@
-# my-custom-linux-build-extra-words &nbsp; [![bluebuild build badge](https://github.com/itslucious/my-custom-linux-build-extra-words/actions/workflows/build.yml/badge.svg)](https://github.com/itslucious/my-custom-linux-build-extra-words/actions/workflows/build.yml)
+# Butt Linux &nbsp; [![bluebuild build badge](https://github.com/itslucious/my-custom-linux-build-extra-words/actions/workflows/build.yml/badge.svg)](https://github.com/itslucious/my-custom-linux-build-extra-words/actions/workflows/build.yml)
 
-See the [BlueBuild docs](https://blue-build.org/how-to/setup/) for quick setup instructions for setting up your own repository based on this template.
+A portable, USB-optimized **Bluefin** OS image built with [BlueBuild](https://blue-build.org/) for a **Lenovo ThinkPad P14s AMD** running off a **128 GB USB flash drive**.
 
-After setup, it is recommended you update this README to describe your custom image.
+## Highlights
+- **Base:** `ghcr.io/ublue-os/bluefin:stable` (AMD-ready, atomic `bootc` updates with automatic rollback)
+- **USB & ThinkPad Safety:**
+  - Automatically expands its root partition to fill the full 128 GB USB on first bare-metal boot (`butt-linux-grow-root.service`)
+  - Removes `fbx64.efi` / `BOOTX64.CSV` (and places `grubx64.efi` + `grub.cfg` in `\EFI\BOOT\`) so booting via `F12` never writes a boot entry into your ThinkPad's UEFI NVRAM
+  - System logs kept in RAM (`Storage=volatile`), smooth kernel dirty writeback buffers (`16 MB` / `64 MB`), and USB storage autosuspend disabled
+  - Plugged-in auto-sleep and lid-close sleep disabled (`HandleLidSwitchExternalPower=ignore`) so updates/downloads are never interrupted
+  - Automatic background OS updates disabled (`uupd.timer`) — update on demand with `ujust butt-stuff`
+  - Firmware/BIOS updater masked (`fwupd.service` & `fwupd-refresh.timer`) so Linux never touches laptop BIOS
+- **Apps & Extensions:** Firefox, Brave, VLC, Discord, Jellyfin Desktop, Steam, ProtonPlus, BudsLink, Mission Center, Ignition, XnView MP (native `.cbz` folder browsing) + Bluefin's built-in Extension Manager & GNOME 80% Preserve Battery Health toggle, plus auto-enabled Clipboard Indicator, Caffeine, and Tiling Shell.
+- **First-Boot Guide & Custom `ujust` Helpers:** Guide opens automatically on first login and stays pinned in the App Menu (**Butt Linux Guide**), plus `ujust butt-stuff`, `ujust health`, `ujust clean-usb`, `ujust install-antigravity`, `ujust setup-python`, and `ujust guide`.
 
-## Installation
+## First-Time USB Flash (From Windows)
+1. Ensure the **`bluebuild`** GitHub Actions workflow has completed green.
+2. On GitHub, go to **Actions → Build USB Raw Image → Run workflow** (uses `ext4` by default).
+3. Download the **`butt-linux-usb-raw`** artifact (`butt-linux.raw.xz`).
+4. Flash `butt-linux.raw.xz` directly onto your 128 GB USB drive using **Rufus** or **balenaEtcher** (both decompress `.xz` automatically; at ~7.3 MB/s write speed, expect ~35–50 minutes for this one-time flash).
+5. On ThinkPads with Secure Boot on, make sure **Security → Secure Boot → Allow Microsoft 3rd Party UEFI CA** is enabled in BIOS (with BitLocker off, this does not affect Windows).
+6. Plug in the USB, press **`F12`** at startup, pick the USB drive, and complete the GNOME Welcome setup. Your internal Windows SSD and UEFI boot order stay untouched.
 
-> [!WARNING]  
-> [This is an experimental feature](https://www.fedoraproject.org/wiki/Changes/OstreeNativeContainerStable), try at your own discretion.
-
-To rebase an existing atomic Fedora installation to the latest build:
-
-- First rebase to the unsigned image, to get the proper signing keys and policies installed:
-  ```
-  bootc switch ghcr.io/itslucious/my-custom-linux-build-extra-words:latest
-  ```
-- Reboot to complete the rebase:
-  ```
-  systemctl reboot
-  ```
-- Then rebase to the signed image, like so:
-  ```
-  bootc switch --enforce-container-sigpolicy ghcr.io/itslucious/my-custom-linux-build-extra-words:latest
-  ```
-- Reboot again to complete the installation
-  ```
-  systemctl reboot
-  ```
-
-The `latest` tag will automatically point to the latest build. That build will still always use the Fedora version specified in `recipe.yml`, so you won't get accidentally updated to the next major version.
-
-## ISO
-
-If build on Fedora Atomic, you can generate an offline ISO with the instructions available [here](https://blue-build.org/how-to/generate-iso/#_top). These ISOs cannot unfortunately be distributed on GitHub for free due to large sizes, so for public projects something else has to be used for hosting.
+## Updating Later
+Open Terminal and run:
+```bash
+ujust butt-stuff
+```
+It previews pending OS (version/timestamp), Flatpak (versions & download sizes), and Homebrew updates first and asks for confirmation before downloading anything.
 
 ## Verification
-
-These images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign). You can verify the signature by downloading the `cosign.pub` file from this repo and running the following command:
-
+Images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign):
 ```bash
 cosign verify --key cosign.pub ghcr.io/itslucious/my-custom-linux-build-extra-words
 ```
