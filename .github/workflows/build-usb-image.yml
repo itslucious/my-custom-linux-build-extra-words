@@ -80,10 +80,17 @@ jobs:
           }
           trap cleanup EXIT
 
-          ESP_PART=$(lsblk -lnpo NAME,FSTYPE "${LOOP_DEV}" | awk '$2=="vfat" {print $1; exit}')
+          sudo udevadm settle || true
+          ESP_PART=""
+          for part in "${LOOP_DEV}"p*; do
+            if [[ -b "${part}" ]] && [[ "$(sudo blkid -o value -s TYPE "${part}" 2>/dev/null || true)" == "vfat" ]]; then
+              ESP_PART="${part}"
+              break
+            fi
+          done
           if [[ -z "${ESP_PART}" ]]; then
             echo "ERROR: Could not locate vfat EFI System Partition in disk.raw"
-            lsblk -f "${LOOP_DEV}"
+            sudo blkid "${LOOP_DEV}"p* || true
             exit 1
           fi
 
