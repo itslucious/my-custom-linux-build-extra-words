@@ -19,7 +19,7 @@ on:
 jobs:
   build-usb-raw:
     name: Build Flashable USB Image (.raw.xz)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: read
       packages: read
@@ -50,11 +50,14 @@ jobs:
         env:
           ROOTFS: ${{ inputs.rootfs }}
         run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
           mkdir -p output
           sudo podman run \
             --rm \
             --privileged \
             --pull=newer \
+            --security-opt apparmor=unconfined \
+            --security-opt seccomp=unconfined \
             --security-opt label=type:unconfined_t \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
             -v "$PWD/output:/output" \
