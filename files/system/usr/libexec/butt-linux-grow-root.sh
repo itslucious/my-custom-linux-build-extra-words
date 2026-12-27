@@ -40,6 +40,14 @@ if [[ "${GP_RC}" -ne 0 && "${GP_RC}" -ne 1 ]]; then
   exit "${GP_RC}"
 fi
 
+# Atomic/bootc systems mount /sysroot read-only; temporarily remount rw for online resize
+REMOUNTED=0
+if findmnt -n -o OPTIONS "${ROOT_MOUNT}" | grep -qw ro; then
+  mount --options-mode ignore -o remount,rw "${ROOT_MOUNT}" || mount -o remount,rw "${ROOT_MOUNT}"
+  REMOUNTED=1
+fi
+trap 'if [[ ${REMOUNTED} -eq 1 ]]; then mount --options-mode ignore -o remount,ro "${ROOT_MOUNT}" || mount -o remount,ro "${ROOT_MOUNT}" || true; fi' EXIT
+
 case "${FSTYPE}" in
   ext4|ext3|ext2)
     resize2fs "${ROOT_DEV}"

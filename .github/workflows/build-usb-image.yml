@@ -98,13 +98,14 @@ jobs:
           echo "=== EFI contents BEFORE ==="
           sudo find "${MOUNT_DIR}" -maxdepth 4 -ls
 
-          # Remove fallback binaries/CSVs that write permanent entries into laptop UEFI NVRAM
-          sudo find "${MOUNT_DIR}/EFI/BOOT" -maxdepth 1 -iname 'fbx64.efi' -delete || true
-          sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 \( -iname 'BOOTX64.CSV' -o -iname 'BOOT.CSV' \) -delete || true
+          # Remove fallback binaries/CSVs (64-bit & 32-bit) that write entries into laptop UEFI NVRAM
+          sudo find "${MOUNT_DIR}/EFI/BOOT" -maxdepth 1 \( -iname 'fbx64.efi' -o -iname 'fbia32.efi' \) -delete || true
+          sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 \( -iname 'BOOTX64.CSV' -o -iname 'BOOTIA32.CSV' -o -iname 'BOOT.CSV' \) -delete || true
 
-          # Ensure shim (EFI/BOOT/BOOTX64.EFI) can chain directly to GRUB in EFI/BOOT
+          # Ensure shim (EFI/BOOT/BOOTX64.EFI) can chain directly to GRUB + bootuuid in EFI/BOOT
           GRUB_EFI=$(sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 -iname 'grubx64.efi' | head -n 1 || true)
           GRUB_CFG=$(sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 -iname 'grub.cfg' | head -n 1 || true)
+          BOOTUUID_CFG=$(sudo find "${MOUNT_DIR}/EFI/fedora" -maxdepth 1 -iname 'bootuuid.cfg' | head -n 1 || true)
 
           if [[ -n "${GRUB_EFI}" && ! -f "${MOUNT_DIR}/EFI/BOOT/grubx64.efi" ]]; then
             sudo cp -v "${GRUB_EFI}" "${MOUNT_DIR}/EFI/BOOT/grubx64.efi"
@@ -112,9 +113,16 @@ jobs:
           if [[ -n "${GRUB_CFG}" && ! -f "${MOUNT_DIR}/EFI/BOOT/grub.cfg" ]]; then
             sudo cp -v "${GRUB_CFG}" "${MOUNT_DIR}/EFI/BOOT/grub.cfg"
           fi
+          if [[ -n "${BOOTUUID_CFG}" && ! -f "${MOUNT_DIR}/EFI/BOOT/bootuuid.cfg" ]]; then
+            sudo cp -v "${BOOTUUID_CFG}" "${MOUNT_DIR}/EFI/BOOT/bootuuid.cfg"
+          fi
 
           echo "=== EFI contents AFTER ==="
           sudo find "${MOUNT_DIR}" -maxdepth 4 -ls
+          echo "=== EFI/BOOT/grub.cfg ==="
+          sudo cat "${MOUNT_DIR}/EFI/BOOT/grub.cfg" || true
+          echo "=== EFI/BOOT/bootuuid.cfg ==="
+          sudo cat "${MOUNT_DIR}/EFI/BOOT/bootuuid.cfg" || true
 
       - name: Compress raw image (.raw.xz)
         run: |
@@ -123,9 +131,8 @@ jobs:
           ls -lh output/butt-linux.raw.xz
 
       - name: Upload downloadable USB image artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: butt-linux-usb-raw
           path: output/butt-linux.raw.xz
           retention-days: 5
-          compression-level: 0
+          archive: false

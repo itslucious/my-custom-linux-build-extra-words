@@ -72,6 +72,7 @@ modules:
       disabled:
         - uupd.timer
       masked:
+        - bootloader-update.service
         - fwupd.service
         - fwupd-refresh.timer
     user:

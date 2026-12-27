@@ -87,8 +87,14 @@ or by running `ujust guide` in the Terminal.
   the lid do nothing (so updates/downloads aren't interrupted). On
   battery, closing the lid still sleeps normally.
 - BIOS / firmware updates are intentionally disabled in Linux (`fwupd`
-  is masked) so this USB never touches your ThinkPad's BIOS. Update
-  ThinkPad BIOS normally from Windows / Lenovo Vantage.
+  and `bootloader-update.service` are masked), so this USB never touches
+  your ThinkPad's BIOS, adds boot entries, or changes your boot order.
+  Update ThinkPad BIOS normally from Windows / Lenovo Vantage.
+- If a blue "MOK management" screen ever appears at boot, choose
+  "Continue boot" (enrolling a key writes to firmware).
+- Optional security hardening (after first boot): to verify your Cosign
+  signature on all future `ujust butt-stuff` OS updates, run once:
+    sudo bootc switch --enforce-container-sigpolicy ghcr.io/itslucious/my-custom-linux-build-extra-words:latest
 - If you ever notice brief AMD Wayland display freezes, you can add
   `amdgpu.dcdebugmask=0x10` under the `kargs` module in `recipe.yml`
   (left off by default to preserve full ThinkPad battery life).
