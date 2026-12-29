@@ -1,0 +1,5 @@
+[org/gnome/shell/extensions/Logo-menu]
+use-custom-icon=true
+custom-icon-path='/usr/share/pixmaps/butt-linux.svg'
+symbolic-icon=false
+menu-button-icon-size=22

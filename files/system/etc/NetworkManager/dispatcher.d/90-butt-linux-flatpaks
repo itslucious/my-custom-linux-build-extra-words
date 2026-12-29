@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Trigger one-time Butt Linux Flatpak installation only when actually online
+[[ -f /var/lib/butt-linux/flatpaks-initialized ]] && exit 0
+
+ACTION="${2:-}"
+case "${ACTION}" in
+  up|connectivity-change)
+    if [[ "${ACTION}" == "connectivity-change" && "${CONNECTIVITY_STATE:-}" != "FULL" ]]; then
+      exit 0
+    fi
+    systemctl start --no-block butt-linux-online-flatpaks.service >/dev/null 2>&1 || true
+    ;;
+esac
+exit 0

@@ -71,6 +71,7 @@ modules:
         - butt-linux-grow-root.service
       disabled:
         - uupd.timer
+        - system-flatpak-setup.timer
       masked:
         - bootloader-update.service
         - fwupd.service
@@ -79,6 +80,8 @@ modules:
       enabled:
         - butt-linux-enable-extensions.service
         - butt-linux-first-boot-guide.service
+      disabled:
+        - user-flatpak-setup.timer
 
   # 8. Custom Butt Linux ujust helper commands (files/justfiles/butt-linux.just)
   - type: justfiles
@@ -91,8 +94,32 @@ modules:
       PRETTY_NAME: "Butt Linux"
       LOGO: "butt-linux"
 
-  # 10. Rebuild initramfs so Plymouth picks up the custom boot splash watermark
+  # 10. BIOS clock safety (disable rtcsync), executable hooks, dconf & icon caches
+  - type: script
+    snippets:
+      - |
+        if [ -f /etc/chrony.conf ]; then
+          sed -i 's/^[[:space:]]*rtcsync\b/# rtcsync (disabled by Butt Linux to never write to BIOS\/RTC)/' /etc/chrony.conf
+        fi
+        if [ -d /etc/chrony.d ]; then
+          find /etc/chrony.d -maxdepth 1 -type f -name '*.conf' -exec sed -i 's/^[[:space:]]*rtcsync\b/# rtcsync (disabled by Butt Linux to never write to BIOS\/RTC)/' {} +
+        fi
+        if [ -f /etc/chrony.conf ] && grep -Eq '^[[:space:]]*rtcsync\b' /etc/chrony.conf; then
+          echo "ERROR: rtcsync is still enabled in /etc/chrony.conf"
+          exit 1
+        fi
+      - "chown root:root /etc/NetworkManager/dispatcher.d/90-butt-linux-flatpaks /usr/libexec/butt-linux-online-flatpaks.sh && chmod 0755 /etc/NetworkManager/dispatcher.d/90-butt-linux-flatpaks /usr/libexec/butt-linux-online-flatpaks.sh"
+      - "dconf update"
+      - "gtk-update-icon-cache -f /usr/share/icons/hicolor || true"
+
+  # 11. Enable graphical Plymouth boot splash (shows white cat face watermark)
+  - type: kargs
+    kargs:
+      - rhgb
+      - quiet
+
+  # 12. Rebuild initramfs so Plymouth picks up the custom boot splash watermark
   - type: initramfs
 
-  # 11. Always last: sets up Cosign verification policy for signed image updates
+  # 13. Always last: sets up Cosign verification policy for signed image updates
   - type: signing

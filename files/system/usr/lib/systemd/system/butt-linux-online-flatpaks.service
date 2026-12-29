@@ -1,0 +1,7 @@
+[Unit]
+Description=Install Butt Linux default Flatpaks once online
+ConditionPathExists=!/var/lib/butt-linux/flatpaks-initialized
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/butt-linux-online-flatpaks.sh

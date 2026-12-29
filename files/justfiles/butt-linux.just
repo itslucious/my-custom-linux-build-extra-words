@@ -1,10 +1,33 @@
 # Butt Linux custom ujust helper commands
 # Run `ujust --choose` for an interactive menu, or `ujust <command>` directly.
 
-# Preview pending OS (version/timestamp), Flatpak (versions & sizes), and Homebrew updates, then confirm before updating
+# Preview missing default Flatpaks, pending OS/Flatpak/Homebrew updates, then confirm before installing/updating
 butt-stuff:
     #!/usr/bin/env bash
     set -euo pipefail
+
+    CONFIG="/usr/share/bluebuild/default-flatpaks/configuration.yaml"
+    NU_BIN="/usr/libexec/bluebuild/nu/nu"
+    MARKER="/var/lib/butt-linux/flatpaks-initialized"
+
+    missing_default_flatpaks() {
+        if [[ ! -f "${CONFIG}" || ! -x "${NU_BIN}" ]]; then
+            return 0
+        fi
+        local expected installed app app_id
+        expected=$("${NU_BIN}" -c "open '${CONFIG}' | where scope == system | get install | flatten | uniq | str join (char nl)" 2>/dev/null || true)
+        if [[ -z "${expected}" ]]; then
+            return 0
+        fi
+        installed=$(flatpak list --system --app --columns=application 2>/dev/null || true)
+        while IFS= read -r app; do
+            [[ -z "${app}" ]] && continue
+            app_id="${app%%//*}"
+            if ! grep -qxF "${app_id}" <<< "${installed}"; then
+                echo "${app}"
+            fi
+        done <<< "${expected}"
+    }
 
     echo "=========================================="
     echo "  Butt Linux -- Checking for Updates"
@@ -15,7 +38,16 @@ butt-stuff:
     sudo bootc upgrade --check || true
     echo ""
 
-    echo ">>> 2. Flatpak Apps (system -- versions & download sizes):"
+    echo ">>> 2a. Missing Default Flatpak Apps (will be installed):"
+    MISSING_FP=$(missing_default_flatpaks)
+    if [[ -n "${MISSING_FP}" ]]; then
+        echo "${MISSING_FP}" | sed 's/^/  - /'
+    else
+        echo "  All default Butt Linux Flatpak apps are installed."
+    fi
+    echo ""
+
+    echo ">>> 2b. Flatpak Apps (system -- versions & download sizes):"
     FP_SYS=$(flatpak remote-ls --updates --system --columns=name,version,download-size 2>/dev/null || true)
     if [[ -n "${FP_SYS}" ]]; then
         echo "${FP_SYS}"
@@ -26,7 +58,7 @@ butt-stuff:
     FP_USR=$(flatpak remote-ls --updates --user --columns=name,version,download-size 2>/dev/null || true)
     if [[ -n "${FP_USR}" ]]; then
         echo ""
-        echo ">>> 2b. Flatpak Apps (user -- versions & download sizes):"
+        echo ">>> 2c. Flatpak Apps (user -- versions & download sizes):"
         echo "${FP_USR}"
     fi
     echo ""
@@ -45,10 +77,23 @@ butt-stuff:
     fi
     echo ""
 
-    read -r -p "Install available updates now? [y/N] " REPLY
+    read -r -p "Install available apps and updates now? [y/N] " REPLY
     if [[ ! "${REPLY}" =~ ^[Yy]$ ]]; then
         echo "Cancelled -- nothing was modified."
         exit 0
+    fi
+
+    if [[ -n "${MISSING_FP}" ]]; then
+        echo ""
+        echo ">>> Installing missing default Butt Linux Flatpak apps..."
+        sudo bluebuild-flatpak-manager apply system
+        if flatpak preinstall --help >/dev/null 2>&1; then
+            sudo flatpak preinstall -y || true
+        fi
+        if [[ -z "$(missing_default_flatpaks)" ]]; then
+            sudo mkdir -p "$(dirname "${MARKER}")"
+            sudo touch "${MARKER}"
+        fi
     fi
 
     echo ""
@@ -68,6 +113,58 @@ butt-stuff:
     echo ""
     echo "Done! If a new OS image was downloaded, reboot whenever you are ready to switch to it."
 
+# Check internet connectivity, then install or repair default Butt Linux Flatpak apps
+setup-apps:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    CONFIG="/usr/share/bluebuild/default-flatpaks/configuration.yaml"
+    NU_BIN="/usr/libexec/bluebuild/nu/nu"
+    MARKER="/var/lib/butt-linux/flatpaks-initialized"
+
+    missing_default_flatpaks() {
+        if [[ ! -f "${CONFIG}" || ! -x "${NU_BIN}" ]]; then
+            return 0
+        fi
+        local expected installed app app_id
+        expected=$("${NU_BIN}" -c "open '${CONFIG}' | where scope == system | get install | flatten | uniq | str join (char nl)" 2>/dev/null || true)
+        if [[ -z "${expected}" ]]; then
+            return 0
+        fi
+        installed=$(flatpak list --system --app --columns=application 2>/dev/null || true)
+        while IFS= read -r app; do
+            [[ -z "${app}" ]] && continue
+            app_id="${app%%//*}"
+            if ! grep -qxF "${app_id}" <<< "${installed}"; then
+                echo "${app}"
+            fi
+        done <<< "${expected}"
+    }
+
+    echo ">>> Checking connection to Flathub..."
+    if ! curl -fsSL --head --connect-timeout 5 --max-time 10 https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1; then
+        echo "Offline: could not reach flathub.org."
+        echo "Connect to Wi-Fi or Ethernet, then re-run: ujust setup-apps"
+        exit 1
+    fi
+
+    echo ">>> Installing/repairing default Butt Linux Flatpak apps..."
+    sudo bluebuild-flatpak-manager apply system
+
+    if flatpak preinstall --help >/dev/null 2>&1; then
+        echo ">>> Checking built-in Bluefin Flatpak preinstalls..."
+        sudo flatpak preinstall -y || true
+    fi
+
+    if [[ -z "$(missing_default_flatpaks)" ]]; then
+        sudo mkdir -p "$(dirname "${MARKER}")"
+        sudo touch "${MARKER}"
+    fi
+
+    echo ""
+    echo ">>> Installed system Flatpak apps:"
+    flatpak list --system --app
+
 # Full health report for your USB drive and ThinkPad hardware
 health:
     #!/usr/bin/env bash
@@ -78,13 +175,35 @@ health:
     echo "=========================================="
     echo ""
 
-    if command -v fastfetch >/dev/null 2>&1; then
-        fastfetch
+    if command -v ublue-fastfetch >/dev/null 2>&1; then
+        ublue-fastfetch
+        echo ""
+    elif command -v fastfetch >/dev/null 2>&1; then
+        if [[ -f /usr/share/butt-linux/fastfetch-logos/butt-linux ]]; then
+            fastfetch --logo /usr/share/butt-linux/fastfetch-logos/butt-linux
+        else
+            fastfetch
+        fi
         echo ""
     fi
 
     echo ">>> Booted OS & Rollback Status:"
     bootc status || sudo bootc status || true
+    echo ""
+
+    echo ">>> BIOS/Hardware Clock Safety:"
+    LOCAL_RTC=$(timedatectl show -p LocalRTC --value 2>/dev/null || echo "unknown")
+    if [[ "${LOCAL_RTC}" == "yes" ]]; then
+        echo "  RTC mode: LOCAL (matches Windows)"
+    else
+        echo "  WARNING: RTC mode is '${LOCAL_RTC}' (expected 'yes' for LOCAL)."
+        echo "  Fix without writing to BIOS: sudo timedatectl set-local-rtc 1 --adjust-system-clock"
+    fi
+    if grep -Eq '^[[:space:]]*rtcsync\b' /etc/chrony.conf /etc/chrony.d/*.conf 2>/dev/null; then
+        echo "  WARNING: Chrony rtcsync is ENABLED (may write to BIOS/RTC clock)!"
+    else
+        echo "  Chrony rtcsync: DISABLED (safe -- never writes to BIOS/RTC)"
+    fi
     echo ""
 
     echo ">>> USB Storage Usage:"
