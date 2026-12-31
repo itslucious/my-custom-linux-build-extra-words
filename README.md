@@ -1,36 +1,62 @@
 # Butt Linux &nbsp; [![bluebuild build badge](https://github.com/itslucious/my-custom-linux-build-extra-words/actions/workflows/build.yml/badge.svg)](https://github.com/itslucious/my-custom-linux-build-extra-words/actions/workflows/build.yml)
 
-A portable, USB-optimized **Bluefin** OS image built with [BlueBuild](https://blue-build.org/) for a **Lenovo ThinkPad P14s AMD** running off a **128 GB USB flash drive**.
+Custom **Bluefin** atomic Linux images built with [BlueBuild](https://blue-build.org/) from a shared core (`recipes/common/`), tailored for two machines:
 
-## Highlights
-- **Base:** `ghcr.io/ublue-os/bluefin:stable` (AMD-ready, atomic `bootc` updates with automatic rollback)
+1. **ThinkPad USB Edition** (`recipes/recipe.yml` → `ghcr.io/itslucious/my-custom-linux-build-extra-words:latest`) — Portable USB OS for a **Lenovo ThinkPad P14s AMD** running directly off a **128 GB USB flash drive** (hands-off toward the internal Windows SSD and BIOS).
+2. **ASUS ROG Strix G16 SSD Edition** (`recipes/rog-laptop.yml` → `ghcr.io/itslucious/butt-linux-rog:latest`) — Internal-SSD **Bluefin NVIDIA** OS for an **ASUS ROG Strix G16 (`G614JV-AS73`, Intel i7-13650HX + RTX 4060)** tuned for bed-TV YouTube (mouse-only) and travel gaming.
+
+---
+
+## Shared Core (Both Editions)
+- **Branding & Desktop Polish:** Calico cat-butt logo across Settings → About, top-left menu, login screen, and `fastfetch`, plus white cat-face Plymouth boot splash (`rhgb quiet plymouth.ignore-serial-consoles`, `ShowDelay=0`), Light Mode desktop with **always-dark classic terminal colors** (Ghostty & Ptyxis), fractional display scaling (`scale-monitor-framebuffer`), and AC lid-close/idle sleep disabled.
+- **Smart Online Flatpaks:** Blind 30-second boot timers disabled; a NetworkManager hook (`90-butt-linux-flatpaks`) stays silent offline and installs default apps once online, backed by `ujust setup-apps` and `ujust butt-stuff`.
+- **Apps & Extensions:** Firefox, Brave, VLC, Discord, Jellyfin Desktop, Steam, ProtonPlus, BudsLink, Mission Center, Ignition, XnView MP (native `.cbz` browsing), Flatseal, Ubuntu font, WireGuard (`wireguard-tools`), and auto-enabled Clipboard Indicator, Caffeine, and Tiling Shell.
+- **Stability Guardrail:** GNOME's background file indexer (`localsearch-3`) is capped (`512 MB` RAM, `0` swap, `30%` CPU) with external/removable drive indexing turned off by default (toggleable anytime in **Settings → Search → Search Locations**).
+- **Custom `ujust` Helpers:** `ujust butt-stuff`, `ujust setup-apps`, `ujust health` (edition-aware), `ujust clean-usb` / `ujust clean-disk`, `ujust install-antigravity`, `ujust setup-python`, and `ujust guide`.
+
+---
+
+## ThinkPad USB Edition (`recipe.yml`)
+- **Base:** `ghcr.io/ublue-os/bluefin:stable`
 - **USB & ThinkPad Safety:**
-  - Automatically expands its root partition to fill the full 128 GB USB on first bare-metal boot (`butt-linux-grow-root.service`)
-  - Removes `fbx64.efi` / `BOOTX64.CSV` (and places `grubx64.efi`, `grub.cfg`, and `bootuuid.cfg` in `\EFI\BOOT\`, with `bootloader-update.service` masked) so booting via `F12` never adds boot entries or changes your boot order
-  - System logs kept in RAM (`Storage=volatile`), smooth kernel dirty writeback buffers (`16 MB` / `64 MB`), and USB storage autosuspend disabled
-  - Plugged-in auto-sleep and lid-close sleep disabled (`HandleLidSwitchExternalPower=ignore`) so updates/downloads are never interrupted
-  - Automatic background OS updates disabled (`uupd.timer`) — update on demand with `ujust butt-stuff`
-  - Firmware/BIOS updater masked (`fwupd.service` & `fwupd-refresh.timer`) so Linux never touches laptop BIOS
-- **Apps & Extensions:** Firefox, Brave, VLC, Discord, Jellyfin Desktop, Steam, ProtonPlus, BudsLink, Mission Center, Ignition, XnView MP (native `.cbz` folder browsing) + Bluefin's built-in Extension Manager & GNOME 80% Preserve Battery Health toggle, plus auto-enabled Clipboard Indicator, Caffeine, and Tiling Shell.
-- **First-Boot Guide & Custom `ujust` Helpers:** Guide opens automatically on first login and stays pinned in the App Menu (**Butt Linux Guide**), plus `ujust butt-stuff`, `ujust health`, `ujust clean-usb`, `ujust install-antigravity`, `ujust setup-python`, and `ujust guide`.
+  - Expands root partition to fill the 128 GB USB on first bare-metal boot (`butt-linux-grow-root.service`)
+  - Removes `fbx64.efi` / `BOOTX64.CSV` and masks `bootloader-update.service` so booting via `F12` never adds UEFI boot entries or changes `BootOrder`
+  - Disables Chrony `rtcsync` and ships `LOCAL` `/etc/adjtime` so Linux never writes to the ThinkPad's BIOS/RTC clock
+  - RAM-only logs (`Storage=volatile`), smooth writeback buffers (`16 MB` / `64 MB`), USB storage autosuspend disabled, manual updates (`uupd.timer` disabled), and `fwupd` masked
 
-## First-Time USB Flash (From Windows)
-1. Ensure the **`bluebuild`** GitHub Actions workflow has completed green.
-2. On GitHub, go to **Actions → Build USB Raw Image → Run workflow** (uses `ext4` by default).
-3. Download the **`butt-linux.raw.xz`** artifact directly (no `.zip` extraction needed).
-4. Flash `butt-linux.raw.xz` directly onto your 128 GB USB drive using **Rufus** or **balenaEtcher** (both decompress `.xz` automatically; at ~7.3 MB/s write speed, expect ~35–50 minutes for this one-time flash).
-5. On ThinkPads with Secure Boot on, make sure **Security → Secure Boot → Allow Microsoft 3rd Party UEFI CA** is enabled in BIOS (with BitLocker off, this does not affect Windows).
-6. Plug in the USB, press **`F12`** at startup, pick the USB drive, and complete the GNOME Welcome setup. Your internal Windows SSD stays untouched and no boot entries are added to your boot order.
+### First-Time USB Flash (From Windows)
+1. Ensure **`bluebuild`** is green, then run **Actions → Build USB Raw Image → Run workflow** (`ext4`).
+2. Download `butt-linux.raw.xz` directly (no extraction needed) and flash onto your 128 GB USB drive with **Rufus** or **balenaEtcher**.
+3. On ThinkPads with Secure Boot on, enable **Security → Secure Boot → Allow Microsoft 3rd Party UEFI CA** in BIOS (safe with BitLocker off).
+4. Boot via **`F12` → USB** and follow the auto-opened **Butt Linux Guide**.
 
-## Updating Later
-Open Terminal and run:
-```bash
-ujust butt-stuff
-```
-It previews pending OS (version/timestamp), Flatpak (versions & download sizes), and Homebrew updates first and asks for confirmation before downloading anything.
+---
 
-## Verification
-Images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign):
+## ASUS ROG Strix G16 SSD Edition (`rog-laptop.yml`)
+- **Base:** `ghcr.io/ublue-os/bluefin-nvidia-open:stable` (NVIDIA open kernel modules for RTX 4060, suspend/resume VRAM preservation, reliable HDMI 2.1 output)
+- **ASUS Controls (Stability-First):** `asusctl` + `asusctl-rog-gui` (`rog-control-center`) from `lukenukem/asus-linux` COPR with `asusd.service` enabled — **strictly no deprecated `supergfxctl`**
+- **Mouse-Only Bed-TV On-Screen Keyboard:**
+  - Enabled on GDM login/lock screens (`99-butt-linux-gdm-osk`)
+  - Native Wayland + `text-input-v3` overrides for Firefox and Brave Flatpaks
+  - Custom GNOME 51 **1-click top-bar Keyboard button** (`butt-linux-osk-button@butt-linux`: left-click shows/hides keyboard without stealing cursor focus; right-click toggles auto-popup)
+  - Built-in **GSConnect** support for pairing Android **KDE Connect** as a wireless phone keyboard/remote
+- **SSD & Gaming Defaults:** Persistent logs, automatic background updates (`uupd.timer`) + `fwupd` enabled alongside `ujust butt-stuff`, and **Heroic Games Launcher** (`com.heroicgameslauncher.hgl`).
+
+### First-Time SSD Install (Traditional ISO)
+1. Ensure **`bluebuild`** is green, then run **Actions → Build ROG Laptop Installer ISO → Run workflow** (`btrfs`).
+2. Download **`butt-linux-rog.iso`** and flash it to an 8 GB+ USB stick (Fedora Media Writer, balenaEtcher, Impression, Rufus DD mode, or Ventoy).
+3. Tap **`Esc`** at the ASUS logo, boot the USB, install onto the internal SSD (leave encryption unchecked if booting in bed without a physical keyboard), reboot, and remove the USB stick.
+
+---
+
+## Updating & Verification
+Run `ujust butt-stuff` anytime for an interactive preview & update (also installs any missing default Flatpaks).
+
+Both images are signed with [Sigstore](https://www.sigstore.dev/)'s [cosign](https://github.com/sigstore/cosign):
 ```bash
 cosign verify --key cosign.pub ghcr.io/itslucious/my-custom-linux-build-extra-words
+cosign verify --key cosign.pub ghcr.io/itslucious/butt-linux-rog
 ```
+
+## Built With
+Built collaboratively with **Google Antigravity** (powered by Gemini) on top of [Universal Blue / Bluefin](https://projectbluefin.io/) and [BlueBuild](https://blue-build.org/).
