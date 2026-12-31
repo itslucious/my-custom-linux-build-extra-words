@@ -1,0 +1,6 @@
+[org/gnome/mutter]
+experimental-features=['scale-monitor-framebuffer']
+
+[org/freedesktop/tracker/miner/files]
+index-removable-devices=false
+index-optical-discs=false

@@ -1,0 +1,11 @@
+[Unit]
+Description=Configure Brave Wayland IME flags and enable Butt Linux OSK button once per user
+After=graphical-session.target
+ConditionPathExists=!%h/.config/butt-linux-rog-setup-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/butt-linux-rog-setup.sh
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,129 @@
+========================================================================
+                       WELCOME TO BUTT LINUX
+          ASUS ROG Strix G16 SSD Edition (NVIDIA RTX 4060)
+========================================================================
+
+You can re-open this guide anytime from the App Menu ("Butt Linux Guide")
+or by running `ujust guide` in the Terminal.
+
+
+1. FIRST-BOOT CHECKLIST
+------------------------------------------------------------------------
+[ ] Default Flatpak Apps (auto-installs once online):
+    Connect to Wi-Fi and your 13 default apps (including Firefox, Brave,
+    Steam, Heroic Games Launcher, ProtonPlus, Flatseal, VLC, Discord,
+    Jellyfin, BudsLink, Mission Center, Ignition, XnView MP) will
+    install automatically in the background once Flathub is reachable.
+    To watch live progress or repair anytime, run:
+      ujust setup-apps
+    (Running `ujust butt-stuff` will also install any missing apps.)
+
+[ ] Bed-TV Mouse-Only On-Screen Keyboard:
+    - Login & Lock Screen: click the password box with your mouse to
+      open the screen keyboard (or click the Accessibility icon in the
+      top bar).
+    - Desktop (Firefox, Brave, Steam, any app): click the Keyboard icon
+      in the top bar (left-click = show/hide keyboard without losing
+      cursor focus; right-click = toggle auto-popup on/off when using
+      the physical laptop keyboard while traveling).
+
+[ ] Phone Keyboard & Bed Remote (GSConnect — built right into Bluefin!):
+    1. Install the free "KDE Connect" app on your Android phone.
+    2. Click the Quick Settings / GSConnect menu on Butt Linux and pair
+       your phone on the same Wi-Fi network.
+    3. Use your phone as a wireless keyboard, touchpad, and volume /
+       play-pause remote from bed!
+
+[ ] Bed-TV Display Scaling (Fractional Scaling Enabled!):
+    Open Settings -> Displays -> select your TV to pick 125%, 150%, or
+    175% scaling independently from your laptop screen.
+
+[ ] ASUS ROG Controls (Quiet Fans, RGB Off in Bed, 80% Battery Limit):
+    Open "ROG Control Center" from the App Menu (powered by `asusctl`,
+    without the unstable `supergfxctl` daemon):
+    - Switch profiles between Silent (bed TV) and Performance (gaming).
+    - Turn off or dim keyboard/lightbar Aura RGB for a dark bedroom.
+    - Set Battery Charge Limit to 80% (or toggle Preserve Battery
+      Health in Settings -> Power).
+
+[ ] Browser Sync & Web Apps:
+    - Firefox: sign into your Mozilla account to sync.
+    - Brave: Settings -> Sync to connect your Brave Sync Chain.
+      Install Audiobookshelf / Absorb Web / Outlook / Gemini as apps via
+      Menu (three lines) -> Cast, save, and share -> Install page as app.
+
+[ ] Google Drive & WireGuard:
+    - Google Drive: Settings -> Online Accounts -> Google -> sign in.
+    - WireGuard: `wireguard-tools` is baked in (import your `.conf` via
+      Settings -> Network -> VPN, or `nmcli connection import type
+      wireguard file <file.conf>`).
+
+[ ] Check GNOME Extensions:
+    Open "Extension Manager" (built into Bluefin) to verify your
+    auto-enabled extensions:
+    - Butt Linux On-Screen Keyboard Button (top-bar mouse toggle)
+    - Clipboard Indicator (clipboard history in top bar)
+    - Caffeine (keep screen awake toggle)
+    - Tiling Shell (Windows 11-style Snap Layouts)
+
+[ ] Set up Antigravity & Python (optional):
+    Open the Terminal and run:
+      ujust install-antigravity
+      ujust setup-python
+
+[ ] Image Viewer & .cbz Files:
+    Open XnView MP (Browser Mode) to browse .cbz archives like folders.
+    To make it default: right-click an image -> Open With -> Always use.
+
+
+2. CUSTOM `ujust` COMMANDS (RUN IN TERMINAL)
+------------------------------------------------------------------------
+  ujust butt-stuff           Checks for missing default Flatpak apps,
+                             OS (version/timestamp), Flatpak (versions &
+                             download sizes), and Homebrew updates first,
+                             asks to confirm, then installs/updates
+                             everything. (Automatic background updates
+                             are ALSO enabled on this SSD edition!)
+
+  ujust setup-apps           Checks internet reachability first, then
+                             installs or repairs your default Butt Linux
+                             Flatpak apps with live terminal progress.
+
+  ujust health               Full health report: booted Butt Linux OS
+                             & rollback slot, NVIDIA RTX 4060 status,
+                             ASUS ROG profile/charge limit, SSD space,
+                             battery health, CPU temps, and fastfetch.
+
+  ujust clean-usb            Reclaim disk space: removes unused Flatpak
+  (or ujust clean-disk)      runtimes, Homebrew cache, and unused Podman
+                             container data.
+
+  ujust install-antigravity  Installs the official Google Antigravity
+                             Linux .tar.gz from ~/Downloads into
+                             ~/.local/opt/antigravity with a menu icon.
+
+  ujust setup-python         Installs `uv` via Homebrew for fast Python
+                             versions, virtualenvs, and `uv pip`.
+
+  ujust guide                Prints this reference guide in the terminal.
+
+  ujust --choose             Interactive menu of all ujust commands.
+
+
+3. STABILITY & BED-TV TIPS
+------------------------------------------------------------------------
+- While plugged into AC power, both automatic idle sleep AND closing
+  the lid do nothing (so YouTube/Jellyfin on your bed TV stays awake
+  with the laptop lid closed). On battery, closing the lid sleeps.
+- GNOME's background file indexer (`localsearch-3`) is capped at 512 MB
+  RAM / 0 swap / 30% CPU, and external/removable drive indexing is OFF
+  by default so huge server folders can never lock up the laptop. To
+  index any specific folder or drive later, open:
+    Settings -> Search -> Search Locations
+- Automatic background OS/Flatpak updates (`uupd.timer`) and firmware
+  updates (`fwupd`) are enabled on this SSD edition. If an update ever
+  acts weird, pick `ostree:1` at boot or run `sudo bootc rollback`.
+- Optional security hardening (after first boot): to verify your Cosign
+  signature on all future updates, run once:
+    sudo bootc switch --enforce-container-sigpolicy ghcr.io/itslucious/butt-linux-rog:latest
+========================================================================

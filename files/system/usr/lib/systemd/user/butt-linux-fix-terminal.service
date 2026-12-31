@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply Butt Linux classic dark terminal defaults once per user
+After=graphical-session.target
+ConditionPathExists=!%h/.config/butt-linux-terminal-dark-applied
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/butt-linux-fix-terminal.sh
+
+[Install]
+WantedBy=graphical-session.target

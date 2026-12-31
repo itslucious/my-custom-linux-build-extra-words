@@ -165,13 +165,22 @@ setup-apps:
     echo ">>> Installed system Flatpak apps:"
     flatpak list --system --app
 
-# Full health report for your USB drive and ThinkPad hardware
+# Full health report for your Butt Linux system and laptop hardware
 health:
     #!/usr/bin/env bash
     set -euo pipefail
 
+    IS_USB=0
+    if [[ -f /etc/systemd/journald.conf.d/00-butt-linux-volatile.conf ]]; then
+        IS_USB=1
+    fi
+
     echo "=========================================="
-    echo "  Butt Linux -- System & USB Health"
+    if [[ "${IS_USB}" -eq 1 ]]; then
+        echo "  Butt Linux -- System & USB Health"
+    else
+        echo "  Butt Linux -- System & Laptop Health"
+    fi
     echo "=========================================="
     echo ""
 
@@ -191,30 +200,52 @@ health:
     bootc status || sudo bootc status || true
     echo ""
 
-    echo ">>> BIOS/Hardware Clock Safety:"
-    LOCAL_RTC=$(timedatectl show -p LocalRTC --value 2>/dev/null || echo "unknown")
-    if [[ "${LOCAL_RTC}" == "yes" ]]; then
-        echo "  RTC mode: LOCAL (matches Windows)"
+    if [[ "${IS_USB}" -eq 1 ]]; then
+        echo ">>> BIOS/Hardware Clock Safety (USB Edition):"
+        LOCAL_RTC=$(timedatectl show -p LocalRTC --value 2>/dev/null || echo "unknown")
+        if [[ "${LOCAL_RTC}" == "yes" ]]; then
+            echo "  RTC mode: LOCAL (matches Windows)"
+        else
+            echo "  WARNING: RTC mode is '${LOCAL_RTC}' (expected 'yes' for LOCAL)."
+            echo "  Fix without writing to BIOS: sudo timedatectl set-local-rtc 1 --adjust-system-clock"
+        fi
+        if grep -Eq '^[[:space:]]*rtcsync\b' /etc/chrony.conf /etc/chrony.d/*.conf 2>/dev/null; then
+            echo "  WARNING: Chrony rtcsync is ENABLED (may write to BIOS/RTC clock)!"
+        else
+            echo "  Chrony rtcsync: DISABLED (safe -- never writes to BIOS/RTC)"
+        fi
+        echo ""
     else
-        echo "  WARNING: RTC mode is '${LOCAL_RTC}' (expected 'yes' for LOCAL)."
-        echo "  Fix without writing to BIOS: sudo timedatectl set-local-rtc 1 --adjust-system-clock"
+        if command -v nvidia-smi >/dev/null 2>&1; then
+            echo ">>> NVIDIA GPU Status:"
+            nvidia-smi --query-gpu=name,driver_version,memory.used,memory.total,temperature.gpu --format=csv,noheader 2>/dev/null | sed 's/^/  /' || echo "  nvidia-smi unavailable."
+            echo ""
+        fi
+        if command -v asusctl >/dev/null 2>&1; then
+            echo ">>> ASUS ROG Controls (asusctl):"
+            asusctl profile -p 2>/dev/null | sed 's/^/  /' || true
+            asusctl -c 2>/dev/null | sed 's/^/  /' || true
+            echo ""
+        fi
     fi
-    if grep -Eq '^[[:space:]]*rtcsync\b' /etc/chrony.conf /etc/chrony.d/*.conf 2>/dev/null; then
-        echo "  WARNING: Chrony rtcsync is ENABLED (may write to BIOS/RTC clock)!"
-    else
-        echo "  Chrony rtcsync: DISABLED (safe -- never writes to BIOS/RTC)"
-    fi
-    echo ""
 
-    echo ">>> USB Storage Usage:"
+    if [[ "${IS_USB}" -eq 1 ]]; then
+        echo ">>> USB Storage Usage:"
+    else
+        echo ">>> SSD Storage Usage:"
+    fi
     df -h / /var/home 2>/dev/null || df -h /
     echo ""
 
-    echo ">>> System Logs (RAM / volatile):"
+    if [[ "${IS_USB}" -eq 1 ]]; then
+        echo ">>> System Logs (RAM / volatile):"
+    else
+        echo ">>> System Logs (persistent SSD):"
+    fi
     journalctl --disk-usage || true
     echo ""
 
-    echo ">>> Battery Health & ThinkPad Charge Thresholds:"
+    echo ">>> Battery Health & Charge Thresholds:"
     FOUND_BAT=0
     for bat in /sys/class/power_supply/BAT*; do
         if [[ -d "${bat}" ]]; then
@@ -246,7 +277,7 @@ health:
         echo "  sensors not available."
     fi
 
-# Free up space on the 128 GB USB drive
+# Free up space on your USB drive or internal SSD (alias: ujust clean-disk)
 clean-usb:
     #!/usr/bin/env bash
     set -euo pipefail
@@ -265,8 +296,11 @@ clean-usb:
     fi
 
     echo ""
-    echo ">>> Remaining USB Space:"
+    echo ">>> Remaining Disk Space:"
     df -h / /var/home 2>/dev/null || df -h /
+
+# Alias for clean-usb on internal-SSD installations
+clean-disk: clean-usb
 
 # Install or update the official Google Antigravity Linux .tar.gz from ~/Downloads
 install-antigravity:

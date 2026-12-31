@@ -1,0 +1,69 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Shared base modules used by all Butt Linux editions (USB & ROG SSD).
+modules:
+  # 1. Shared branding assets, dconf defaults, online Flatpak hook, dark terminal & localsearch guardrails
+  - type: files
+    files:
+      - source: system
+        destination: /
+
+  # 2. Shared lightweight baked-in CLI utilities (WireGuard included; no Tailscale)
+  - type: dnf
+    install:
+      packages:
+        - btop
+        - fastfetch
+        - lm_sensors
+        - micro
+        - ncdu
+        - wireguard-tools
+
+  # 3. Shared default Flathub apps (system scope avoids duplicate apps/runtimes with Bluefin)
+  - type: default-flatpaks
+    configurations:
+      - notify: true
+        scope: system
+        install:
+          - org.mozilla.firefox
+          - com.brave.Browser
+          - org.videolan.VLC
+          - com.discordapp.Discord
+          - org.jellyfin.JellyfinDesktop
+          - com.valvesoftware.Steam
+          - com.vysp3r.ProtonPlus
+          - io.github.maniacx.BudsLink
+          - io.missioncenter.MissionCenter
+          - io.github.flattool.Ignition
+          - com.xnview.XnViewMP
+          - com.github.tchx84.Flatseal
+      - scope: user
+
+  # 4. Ubuntu Google Font
+  - type: fonts
+    fonts:
+      google-fonts:
+        - Ubuntu
+
+  # 5. Pre-installed GNOME Shell extensions (auto-enabled on first login)
+  - type: gnome-extensions
+    install:
+      - 779   # Clipboard Indicator
+      - 517   # Caffeine
+      - 7065  # Tiling Shell (Windows 11-style Snap Layouts)
+
+  # 6. Shared GNOME desktop defaults (Light Mode kept; zz9- overrides Bluefin's zz0- defaults)
+  - type: gschema-overrides
+    include:
+      - zz9-butt-linux.gschema.override
+
+  # 7. Custom Butt Linux ujust helper commands (files/justfiles/butt-linux.just)
+  - type: justfiles
+    validate: true
+
+  # 8. Distro branding in Settings -> About and fastfetch
+  - type: os-release
+    properties:
+      NAME: "Butt Linux"
+      PRETTY_NAME: "Butt Linux"
+      LOGO: "butt-linux"

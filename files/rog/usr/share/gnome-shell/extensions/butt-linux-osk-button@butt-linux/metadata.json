@@ -1,0 +1,7 @@
+{
+  "uuid": "butt-linux-osk-button@butt-linux",
+  "name": "Butt Linux On-Screen Keyboard Button",
+  "description": "One-click top-bar button to toggle GNOME's on-screen keyboard with a mouse (left-click: show/hide keyboard, right-click: toggle auto-popup).",
+  "shell-version": ["48", "49", "50", "51"],
+  "version": 1
+}

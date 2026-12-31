@@ -10,9 +10,9 @@ or by running `ujust guide` in the Terminal.
 1. FIRST-BOOT CHECKLIST
 ------------------------------------------------------------------------
 [ ] Default Flatpak Apps (auto-installs once online):
-    Connect to Wi-Fi and your 11 default apps will install automatically
-    in the background once Flathub is reachable (stays silent offline).
-    To watch live progress or repair anytime, run:
+    Connect to Wi-Fi and your 12 default apps (including Flatseal) will
+    install automatically in the background once Flathub is reachable
+    (stays silent offline). To watch live progress or repair anytime:
       ujust setup-apps
     (Running `ujust butt-stuff` will also install any missing apps.)
 
@@ -96,6 +96,10 @@ or by running `ujust guide` in the Terminal.
 - While plugged into AC power, both automatic idle sleep AND closing
   the lid do nothing (so updates/downloads aren't interrupted). On
   battery, closing the lid still sleeps normally.
+- GNOME's background file indexer (`localsearch-3`) is capped at 512 MB
+  RAM / 0 swap / 30% CPU, and external/removable drive indexing is OFF
+  by default. To index a specific folder/drive later, open:
+    Settings -> Search -> Search Locations
 - BIOS / firmware updates AND hardware clock writes are intentionally
   disabled in Linux (`fwupd`, `bootloader-update.service` are masked,
   and Chrony `rtcsync` is off with `/etc/adjtime` set to `LOCAL`). This

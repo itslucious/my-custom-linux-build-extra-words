@@ -2,69 +2,29 @@
 # yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
 # Image will be published to ghcr.io/itslucious/my-custom-linux-build-extra-words
 name: my-custom-linux-build-extra-words
-description: Butt Linux — Portable Bluefin USB OS optimized for Lenovo ThinkPad P14s AMD.
+description: Butt Linux USB Edition — Portable Bluefin USB OS optimized for Lenovo ThinkPad P14s AMD.
 
 # Official Bluefin stable base (AMD-ready, non-NVIDIA)
 base-image: ghcr.io/ublue-os/bluefin
 image-version: stable
 
 modules:
-  # 1. Copy custom system configs, branding assets, guide, and scripts into /
+  # Shared Butt Linux core (branding, CLI tools, 12 default Flatpaks, extensions, gschema, ujust)
+  - from-file: common/shared-base.yml
+
+  # ThinkPad USB-only configs (RAM logs, slow-USB write tuning, LOCAL adjtime, auto-grow root, USB guide)
   - type: files
     files:
-      - source: system
+      - source: usb
         destination: /
 
-  # 2. Lightweight baked-in system & CLI utilities
+  # Partition auto-grow helper for 128 GB bare-metal USB flash drive
   - type: dnf
     install:
       packages:
-        - btop
         - cloud-utils-growpart
-        - fastfetch
-        - lm_sensors
-        - micro
-        - ncdu
-        - wireguard-tools
 
-  # 3. Default Flathub apps (system scope avoids duplicate apps/runtimes with Bluefin)
-  - type: default-flatpaks
-    configurations:
-      - notify: true
-        scope: system
-        install:
-          - org.mozilla.firefox
-          - com.brave.Browser
-          - org.videolan.VLC
-          - com.discordapp.Discord
-          - org.jellyfin.JellyfinDesktop
-          - com.valvesoftware.Steam
-          - com.vysp3r.ProtonPlus
-          - io.github.maniacx.BudsLink
-          - io.missioncenter.MissionCenter
-          - io.github.flattool.Ignition
-          - com.xnview.XnViewMP
-      - scope: user
-
-  # 4. System defaults + Ubuntu font
-  - type: fonts
-    fonts:
-      google-fonts:
-        - Ubuntu
-
-  # 5. Pre-installed GNOME Shell extensions (auto-enabled on first login)
-  - type: gnome-extensions
-    install:
-      - 779   # Clipboard Indicator
-      - 517   # Caffeine
-      - 7065  # Tiling Shell (Windows 11-style Snap Layouts)
-
-  # 6. GNOME desktop defaults (zz9- overrides Bluefin's zz0- defaults)
-  - type: gschema-overrides
-    include:
-      - zz9-butt-linux.gschema.override
-
-  # 7. USB-friendly, bare-metal grow, & BIOS-safe systemd defaults
+  # USB-friendly, bare-metal grow, online-only Flatpaks, & BIOS-safe systemd defaults
   - type: systemd
     system:
       enabled:
@@ -80,21 +40,11 @@ modules:
       enabled:
         - butt-linux-enable-extensions.service
         - butt-linux-first-boot-guide.service
+        - butt-linux-fix-terminal.service
       disabled:
         - user-flatpak-setup.timer
 
-  # 8. Custom Butt Linux ujust helper commands (files/justfiles/butt-linux.just)
-  - type: justfiles
-    validate: true
-
-  # 9. Distro branding in Settings -> About and fastfetch
-  - type: os-release
-    properties:
-      NAME: "Butt Linux"
-      PRETTY_NAME: "Butt Linux"
-      LOGO: "butt-linux"
-
-  # 10. BIOS clock safety (disable rtcsync), executable hooks, dconf & icon caches
+  # ThinkPad BIOS/RTC clock protection: disable Chrony rtcsync so Linux never writes to host BIOS clock
   - type: script
     snippets:
       - |
@@ -108,18 +58,6 @@ modules:
           echo "ERROR: rtcsync is still enabled in /etc/chrony.conf"
           exit 1
         fi
-      - "chown root:root /etc/NetworkManager/dispatcher.d/90-butt-linux-flatpaks /usr/libexec/butt-linux-online-flatpaks.sh && chmod 0755 /etc/NetworkManager/dispatcher.d/90-butt-linux-flatpaks /usr/libexec/butt-linux-online-flatpaks.sh"
-      - "dconf update"
-      - "gtk-update-icon-cache -f /usr/share/icons/hicolor || true"
 
-  # 11. Enable graphical Plymouth boot splash (shows white cat face watermark)
-  - type: kargs
-    kargs:
-      - rhgb
-      - quiet
-
-  # 12. Rebuild initramfs so Plymouth picks up the custom boot splash watermark
-  - type: initramfs
-
-  # 13. Always last: sets up Cosign verification policy for signed image updates
-  - type: signing
+  # Shared finalization (dark Ghostty skel, permissions, dconf/icon caches, Plymouth kargs, initramfs, signing)
+  - from-file: common/shared-finalize.yml

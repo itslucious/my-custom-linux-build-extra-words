@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/module-list-v1.json
+# Shared finalization modules (terminal dark theme, permissions, caches, Plymouth kargs, initramfs, signing).
+modules:
+  # 1. Classic dark Ghostty defaults, executable script permissions, dconf & icon caches
+  - type: script
+    snippets:
+      - |
+        GHOSTTY_SKEL="/etc/skel/.config/ghostty/config.ghostty"
+        if [ -f "${GHOSTTY_SKEL}" ]; then
+          sed -i 's/^[[:space:]]*theme[[:space:]]*=.*light:Catppuccin Latte.*/# & (disabled by Butt Linux for classic dark terminal)/' "${GHOSTTY_SKEL}"
+          if grep -Eq '^[[:space:]]*window-theme[[:space:]]*=' "${GHOSTTY_SKEL}"; then
+            sed -i 's/^[[:space:]]*window-theme[[:space:]]*=.*/window-theme = dark/' "${GHOSTTY_SKEL}"
+          else
+            printf '\nwindow-theme = dark\n' >> "${GHOSTTY_SKEL}"
+          fi
+          if ! grep -Eq '^[[:space:]]*background[[:space:]]*=' "${GHOSTTY_SKEL}"; then
+            printf 'background = 1e1e1e\n' >> "${GHOSTTY_SKEL}"
+          fi
+          if ! grep -Eq '^[[:space:]]*foreground[[:space:]]*=' "${GHOSTTY_SKEL}"; then
+            printf 'foreground = e6e6e6\n' >> "${GHOSTTY_SKEL}"
+          fi
+        fi
+      - "chown root:root /etc/NetworkManager/dispatcher.d/90-butt-linux-flatpaks /usr/libexec/butt-linux-*.sh && chmod 0755 /etc/NetworkManager/dispatcher.d/90-butt-linux-flatpaks /usr/libexec/butt-linux-*.sh"
+      - "dconf update"
+      - "gtk-update-icon-cache -f /usr/share/icons/hicolor || true"
+
+  # 2. Enable graphical Plymouth boot splash (ignores bootc-image-builder's console=ttyS0)
+  - type: kargs
+    kargs:
+      - rhgb
+      - quiet
+      - plymouth.ignore-serial-consoles
+
+  # 3. Rebuild initramfs so Plymouth picks up custom cat-face watermarks & plymouthd.conf
+  - type: initramfs
+
+  # 4. Always last: sets up Cosign verification policy for signed image updates
+  - type: signing

@@ -1,0 +1,57 @@
+---
+# yaml-language-server: $schema=https://schema.blue-build.org/recipe-v1.json
+# Image will be published to ghcr.io/itslucious/butt-linux-rog
+name: butt-linux-rog
+description: Butt Linux ROG Edition — Internal-SSD Bluefin NVIDIA OS tailored for ASUS ROG Strix G16 (G614JV-AS73).
+
+# Official Bluefin stable base with NVIDIA Open Kernel Modules (RTX 4060 + suspend/HDMI ready)
+base-image: ghcr.io/ublue-os/bluefin-nvidia-open
+image-version: stable
+
+modules:
+  # Shared Butt Linux core (branding, CLI tools, 12 default Flatpaks, extensions, gschema, ujust)
+  - from-file: common/shared-base.yml
+
+  # ASUS ROG SSD-only configs (GDM/desktop mouse OSK, Firefox/Brave Wayland overrides, 1-click OSK button, ROG guide)
+  - type: files
+    files:
+      - source: rog
+        destination: /
+
+  # ASUS ROG controls via official Fedora 45 COPR (asusctl + ROG Control Center; strictly NO deprecated supergfxctl)
+  - type: dnf
+    repos:
+      copr:
+        - lukenukem/asus-linux
+      cleanup: true
+    install:
+      packages:
+        - asusctl
+        - asusctl-rog-gui
+
+  # Additional travel gaming Flatpak (Heroic Games Launcher for Epic/GOG/Prime alongside Steam)
+  - type: default-flatpaks
+    configurations:
+      - notify: true
+        scope: system
+        install:
+          - com.heroicgameslauncher.hgl
+
+  # Internal-SSD systemd defaults: auto-updates (uupd.timer) & fwupd stay ON; online-only Flatpaks; asusd ON
+  - type: systemd
+    system:
+      enabled:
+        - asusd.service
+      disabled:
+        - system-flatpak-setup.timer
+    user:
+      enabled:
+        - butt-linux-enable-extensions.service
+        - butt-linux-first-boot-guide.service
+        - butt-linux-fix-terminal.service
+        - butt-linux-rog-setup.service
+      disabled:
+        - user-flatpak-setup.timer
+
+  # Shared finalization (dark Ghostty skel, permissions, dconf/icon caches, Plymouth kargs, initramfs, signing)
+  - from-file: common/shared-finalize.yml

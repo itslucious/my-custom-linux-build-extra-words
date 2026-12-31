@@ -1,0 +1,90 @@
+name: Build ROG Laptop Installer ISO
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "GHCR image tag to convert into a bootable Anaconda installer ISO"
+        required: true
+        default: "latest"
+      rootfs:
+        description: "Target root filesystem for the internal SSD (btrfs recommended for SSDs)"
+        required: true
+        default: "btrfs"
+        type: choice
+        options:
+          - btrfs
+          - ext4
+
+jobs:
+  build-rog-iso:
+    name: Build Bootable ROG Installer ISO (.iso)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Free runner disk space
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
+
+      - name: Ensure Podman is installed
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Pull Butt Linux ROG container image
+        env:
+          IMAGE_TAG: ${{ inputs.tag }}
+          GHCR_OWNER: ${{ github.repository_owner }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          IMAGE_REF="ghcr.io/${GHCR_OWNER,,}/butt-linux-rog:${IMAGE_TAG}"
+          echo "IMAGE_REF=${IMAGE_REF}" >> "$GITHUB_ENV"
+          echo "${GHCR_TOKEN}" | sudo podman login ghcr.io -u "${GHCR_OWNER}" --password-stdin
+          sudo podman pull "${IMAGE_REF}"
+
+      - name: Build Anaconda installer ISO with bootc-image-builder
+        env:
+          ROOTFS: ${{ inputs.rootfs }}
+        run: |
+          set -euo pipefail
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          mkdir -p output
+          sudo podman run \
+            --rm \
+            --privileged \
+            --pull=newer \
+            --security-opt apparmor=unconfined \
+            --security-opt seccomp=unconfined \
+            --security-opt label=type:unconfined_t \
+            -v /var/lib/containers/storage:/var/lib/containers/storage \
+            -v "$PWD/output:/output" \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --type anaconda-iso \
+            --rootfs "${ROOTFS}" \
+            "${IMAGE_REF}"
+          sudo chown -R "$(id -u):$(id -g)" output
+          ISO_FILE=$(find output -type f -name '*.iso' | head -n 1 || true)
+          if [[ -z "${ISO_FILE}" ]]; then
+            echo "ERROR: No .iso file produced under output/"
+            find output -maxdepth 4 -ls
+            exit 1
+          fi
+          mv -v "${ISO_FILE}" output/butt-linux-rog.iso
+          ls -lh output/butt-linux-rog.iso
+          sha256sum output/butt-linux-rog.iso
+
+      - name: Upload downloadable ROG installer ISO artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: butt-linux-rog-iso
+          path: output/butt-linux-rog.iso
+          retention-days: 5
+          archive: false
