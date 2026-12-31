@@ -56,6 +56,12 @@ jobs:
         run: |
           set -euo pipefail
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+          FEDORA_VER=$(sudo podman run --rm --entrypoint "" "${IMAGE_REF}" bash -c '. /usr/lib/os-release && echo "${VERSION_ID}"')
+          echo "Detected Fedora base version: ${FEDORA_VER}"
+          if [[ -z "${FEDORA_VER}" ]]; then
+            echo "ERROR: Could not detect VERSION_ID from ${IMAGE_REF}"
+            exit 1
+          fi
           mkdir -p output
           sudo podman run \
             --rm \
@@ -69,6 +75,8 @@ jobs:
             quay.io/centos-bootc/bootc-image-builder:latest \
             --type anaconda-iso \
             --rootfs "${ROOTFS}" \
+            --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Everything/x86_64/os/" \
+            --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/updates/${FEDORA_VER}/Everything/x86_64/" \
             "${IMAGE_REF}"
           sudo chown -R "$(id -u):$(id -g)" output
           ISO_FILE=$(find output -type f -name '*.iso' | head -n 1 || true)
