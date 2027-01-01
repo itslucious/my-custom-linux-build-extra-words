@@ -7,14 +7,6 @@ on:
         description: "GHCR image tag to convert into a bootable Anaconda installer ISO"
         required: true
         default: "latest"
-      rootfs:
-        description: "Target root filesystem for the internal SSD (btrfs recommended for SSDs)"
-        required: true
-        default: "btrfs"
-        type: choice
-        options:
-          - btrfs
-          - ext4
 
 jobs:
   build-rog-iso:
@@ -51,8 +43,6 @@ jobs:
           sudo podman pull "${IMAGE_REF}"
 
       - name: Build Anaconda installer ISO with bootc-image-builder
-        env:
-          ROOTFS: ${{ inputs.rootfs }}
         run: |
           set -euo pipefail
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
@@ -62,6 +52,19 @@ jobs:
             echo "ERROR: Could not detect VERSION_ID from ${IMAGE_REF}"
             exit 1
           fi
+          cat <<'EOF' > config.toml
+          [customizations.installer.kickstart]
+          contents = """
+          graphical
+          lang en_US.UTF-8
+          keyboard us
+          timezone UTC
+          rootpw --lock
+          network --bootproto=dhcp --device=link --activate --onboot=on
+          reboot --eject
+          """
+          EOF
+          sed -i 's/^          //' config.toml
           mkdir -p output
           sudo podman run \
             --rm \
@@ -71,10 +74,12 @@ jobs:
             --security-opt seccomp=unconfined \
             --security-opt label=type:unconfined_t \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
+            -v "$PWD/config.toml:/config.toml:ro" \
             -v "$PWD/output:/output" \
             quay.io/centos-bootc/bootc-image-builder:latest \
             --type anaconda-iso \
-            --rootfs "${ROOTFS}" \
+            --config /config.toml \
+            --rootfs btrfs \
             --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/releases/${FEDORA_VER}/Everything/x86_64/os/" \
             --force-repo "https://dl.fedoraproject.org/pub/fedora/linux/updates/${FEDORA_VER}/Everything/x86_64/" \
             "${IMAGE_REF}"

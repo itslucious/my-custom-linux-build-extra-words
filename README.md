@@ -43,9 +43,9 @@ Custom **Bluefin** atomic Linux images built with [BlueBuild](https://blue-build
 - **SSD & Gaming Defaults:** Persistent logs, automatic background updates (`uupd.timer`) + `fwupd` enabled alongside `ujust butt-stuff`, and **Heroic Games Launcher** (`com.heroicgameslauncher.hgl`).
 
 ### First-Time SSD Install (Traditional ISO)
-1. Ensure **`bluebuild`** is green, then run **Actions → Build ROG Laptop Installer ISO → Run workflow** (`btrfs`).
+1. Ensure **`bluebuild`** is green, then run **Actions → Build ROG Laptop Installer ISO → Run workflow**.
 2. Download **`butt-linux-rog.iso`** and flash it to an 8 GB+ USB stick (Fedora Media Writer, balenaEtcher, Impression, Rufus DD mode, or Ventoy).
-3. Tap **`Esc`** at the ASUS logo, boot the USB, install onto the internal SSD (leave encryption unchecked if booting in bed without a physical keyboard), reboot, and remove the USB stick.
+3. Tap **`Esc`** at the ASUS logo and boot the USB. The installer pre-fills all settings and pauses only at **Installation Destination** so you can confirm wiping the internal SSD (Btrfs, no encryption by default — leave encryption unchecked if booting in bed without a physical keyboard). Once confirmed, it finishes and reboots automatically; remove the USB stick on reboot.
 
 ---
 
