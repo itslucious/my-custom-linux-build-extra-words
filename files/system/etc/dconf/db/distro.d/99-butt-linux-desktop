@@ -4,3 +4,10 @@ experimental-features=['scale-monitor-framebuffer']
 [org/freedesktop/tracker/miner/files]
 index-removable-devices=false
 index-optical-discs=false
+
+[org/gnome/shell/extensions/dash-to-dock]
+dock-fixed=false
+autohide=true
+intellihide=false
+require-pressure-to-show=false
+autohide-in-fullscreen=false

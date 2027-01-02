@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MARKER="${HOME}/.config/butt-linux-extensions-enabled"
+MARKER="${HOME}/.config/butt-linux-extensions-v2-enabled"
 if [[ -f "${MARKER}" ]]; then
   exit 0
 fi
@@ -10,6 +10,7 @@ EXTENSIONS=(
   "clipboard-indicator@tudmotu.com"
   "caffeine@patapon.info"
   "tilingshell@ferrarodomenico.com"
+  "Bluetooth-Battery-Meter@maniacx.github.com"
 )
 
 # Retry briefly while GNOME Shell finishes registering system extensions on first login

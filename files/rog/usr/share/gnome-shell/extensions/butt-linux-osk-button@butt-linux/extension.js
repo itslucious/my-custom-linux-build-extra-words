@@ -24,22 +24,6 @@ const NON_TYPING_DEVICE_TOKENS = [
     'touchpad',
 ];
 
-const IGNORED_MODIFIER_KEYSYMS = new Set([
-    Clutter.KEY_Shift_L,
-    Clutter.KEY_Shift_R,
-    Clutter.KEY_Control_L,
-    Clutter.KEY_Control_R,
-    Clutter.KEY_Alt_L,
-    Clutter.KEY_Alt_R,
-    Clutter.KEY_Super_L,
-    Clutter.KEY_Super_R,
-    Clutter.KEY_Meta_L,
-    Clutter.KEY_Meta_R,
-    Clutter.KEY_Caps_Lock,
-    Clutter.KEY_Num_Lock,
-    Clutter.KEY_Scroll_Lock,
-]);
-
 export default class ButtLinuxOskButtonExtension extends Extension {
     enable() {
         this._a11ySettings = new Gio.Settings({schema_id: A11Y_SCHEMA});
@@ -77,22 +61,17 @@ export default class ButtLinuxOskButtonExtension extends Extension {
             return Clutter.EVENT_PROPAGATE;
         });
 
-        this._capturedEventId = global.stage.connect('captured-event', (_actor, event) => {
-            this._handleCapturedEvent(event);
-            return Clutter.EVENT_PROPAGATE;
-        });
+        this._lastDeviceChangedId = global.backend.connect(
+            'last-device-changed',
+            (_backend, device) => {
+                this._handleLastDeviceChanged(device);
+            }
+        );
 
         Main.panel.addToStatusArea(this.uuid, this._button, 1, 'right');
     }
 
-    _isPhysicalTypingKeyEvent(event) {
-        if (!event || event.type() !== Clutter.EventType.KEY_PRESS)
-            return false;
-
-        if ((event.get_flags() & Clutter.EventFlags.FLAG_SYNTHETIC) !== 0)
-            return false;
-
-        const device = event.get_source_device?.() ?? event.get_device?.();
+    _isPhysicalKeyboardDevice(device) {
         if (!device)
             return false;
 
@@ -107,18 +86,11 @@ export default class ButtLinuxOskButtonExtension extends Extension {
         if (NON_TYPING_DEVICE_TOKENS.some(token => name.includes(token)))
             return false;
 
-        const keysym = event.get_key_symbol?.() ?? 0;
-        if (keysym >= 0x10080000 && keysym <= 0x1008ffff)
-            return false;
-
-        if (IGNORED_MODIFIER_KEYSYMS.has(keysym))
-            return false;
-
         return true;
     }
 
-    _handleCapturedEvent(event) {
-        if (!this._a11ySettings || !this._isPhysicalTypingKeyEvent(event))
+    _handleLastDeviceChanged(device) {
+        if (!this._a11ySettings || !this._isPhysicalKeyboardDevice(device))
             return;
 
         const enabled = this._a11ySettings.get_boolean(OSK_KEY);
@@ -127,10 +99,14 @@ export default class ButtLinuxOskButtonExtension extends Extension {
             return;
 
         this._clearPendingOpen();
+        if (visible) {
+            if (Main.keyboard.keyboardActor)
+                Main.keyboard.keyboardActor.close(true);
+            else
+                Main.keyboard.close();
+        }
         if (enabled)
             this._a11ySettings.set_boolean(OSK_KEY, false);
-        if (visible)
-            Main.keyboard.close();
     }
 
     _updateIconState() {
@@ -178,9 +154,9 @@ export default class ButtLinuxOskButtonExtension extends Extension {
 
     disable() {
         this._clearPendingOpen();
-        if (this._capturedEventId) {
-            global.stage.disconnect(this._capturedEventId);
-            this._capturedEventId = 0;
+        if (this._lastDeviceChangedId) {
+            global.backend.disconnect(this._lastDeviceChangedId);
+            this._lastDeviceChangedId = 0;
         }
         if (this._settingsChangedId && this._a11ySettings) {
             this._a11ySettings.disconnect(this._settingsChangedId);

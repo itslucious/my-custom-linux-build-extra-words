@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MARKER="${HOME}/.config/butt-linux-rog-setup-v2-done"
+MARKER="${HOME}/.config/butt-linux-rog-setup-v3-done"
 if [[ -f "${MARKER}" ]]; then
   exit 0
 fi
 
-# 1. Configure Brave Flatpak for native Wayland + text-input-v3 (on-screen keyboard auto-popup)
+# 1. Configure Brave Flatpak for native Wayland (strip IME flags that triggered ibus-typing-booster popups)
 BRAVE_CFG_DIR="${HOME}/.var/app/com.brave.Browser/config"
 BRAVE_FLAGS="${BRAVE_CFG_DIR}/brave-flags.conf"
 mkdir -p "${BRAVE_CFG_DIR}"
@@ -14,15 +14,10 @@ touch "${BRAVE_FLAGS}"
 if grep -qxF "--ozone-platform-hint=auto" "${BRAVE_FLAGS}"; then
   sed -i 's/^--ozone-platform-hint=auto$/--ozone-platform=wayland/' "${BRAVE_FLAGS}"
 fi
-for flag in \
-  "--ozone-platform=wayland" \
-  "--enable-wayland-ime" \
-  "--wayland-text-input-version=3" \
-  "features+=WaylandTextInputV3"; do
-  if ! grep -qxF "${flag}" "${BRAVE_FLAGS}"; then
-    printf '%s\n' "${flag}" >> "${BRAVE_FLAGS}"
-  fi
-done
+sed -i '/^--enable-wayland-ime$/d;/^--wayland-text-input-version=3$/d;/^features+=WaylandTextInputV3$/d' "${BRAVE_FLAGS}"
+if ! grep -qxF "--ozone-platform=wayland" "${BRAVE_FLAGS}"; then
+  printf '%s\n' "--ozone-platform=wayland" >> "${BRAVE_FLAGS}"
+fi
 # Deduplicate lines while preserving order
 awk '!seen[$0]++' "${BRAVE_FLAGS}" > "${BRAVE_FLAGS}.tmp" && mv "${BRAVE_FLAGS}.tmp" "${BRAVE_FLAGS}"
 

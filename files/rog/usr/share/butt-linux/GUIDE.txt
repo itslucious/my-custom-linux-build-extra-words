@@ -60,13 +60,16 @@ or by running `ujust guide` in the Terminal.
       Settings -> Network -> VPN, or `nmcli connection import type
       wireguard file <file.conf>`).
 
-[ ] Check GNOME Extensions:
+[ ] Check GNOME Extensions & Bottom Dock:
     Open "Extension Manager" (built into Bluefin) to verify your
     auto-enabled extensions:
     - Butt Linux On-Screen Keyboard Button (top-bar mouse toggle)
+    - Bluetooth Battery Meter (BudsLink Companion & battery % enabled)
     - Clipboard Indicator (clipboard history in top bar)
     - Caffeine (keep screen awake toggle)
     - Tiling Shell (Windows 11-style Snap Layouts)
+    The bottom app dock auto-hides and pops up on mouseover by default
+    (tweak anytime under Extension Manager -> Dash to Dock).
 
 [ ] Set up Antigravity & Python (optional):
     Open the Terminal and run:

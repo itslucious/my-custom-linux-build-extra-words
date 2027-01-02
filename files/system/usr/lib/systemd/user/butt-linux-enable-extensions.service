@@ -1,7 +1,7 @@
 [Unit]
 Description=Enable default Butt Linux GNOME extensions on first login
 After=graphical-session.target
-ConditionPathExists=!%h/.config/butt-linux-extensions-enabled
+ConditionPathExists=!%h/.config/butt-linux-extensions-v2-enabled
 
 [Service]
 Type=oneshot

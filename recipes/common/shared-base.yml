@@ -19,6 +19,10 @@ modules:
         - nautilus-python
         - ncdu
         - wireguard-tools
+    remove:
+      auto-remove: false
+      packages:
+        - ibus-typing-booster
 
   # 2b. Full official unstripped 7-Zip (Igor Pavlov Linux x64, includes full RAR/split-volume support)
   - type: script
@@ -67,6 +71,7 @@ modules:
       - 779   # Clipboard Indicator
       - 517   # Caffeine
       - 7065  # Tiling Shell (Windows 11-style Snap Layouts)
+      - 6670  # Bluetooth Battery Meter (pairs with BudsLink for headphone/earbud battery %)
 
   # 6. Shared GNOME desktop defaults (Light Mode kept; zz9- overrides Bluefin's zz0- defaults)
   - type: gschema-overrides

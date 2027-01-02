@@ -37,12 +37,15 @@ or by running `ujust guide` in the Terminal.
     Open Settings -> Online Accounts -> Google -> sign in.
     Your Google Drive will mount in Files without using USB storage.
 
-[ ] Check GNOME Extensions:
-    Open "Extension Manager" (built into Bluefin) to verify your 3
+[ ] Check GNOME Extensions & Bottom Dock:
+    Open "Extension Manager" (built into Bluefin) to verify your 4
     auto-enabled extensions:
+    - Bluetooth Battery Meter (BudsLink Companion & battery % enabled)
     - Clipboard Indicator (clipboard history in top bar)
     - Caffeine (keep screen awake toggle)
     - Tiling Shell (Windows 11-style Snap Layouts)
+    The bottom app dock auto-hides and pops up on mouseover by default
+    (tweak anytime under Extension Manager -> Dash to Dock).
 
 [ ] Set up Antigravity & Python:
     Open the Terminal (Ptyxis) and run:
