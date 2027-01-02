@@ -16,8 +16,23 @@ modules:
         - fastfetch
         - lm_sensors
         - micro
+        - nautilus-python
         - ncdu
         - wireguard-tools
+
+  # 2b. Full official unstripped 7-Zip (Igor Pavlov Linux x64, includes full RAR/split-volume support)
+  - type: script
+    snippets:
+      - |
+        set -euo pipefail
+        TMPDIR=$(mktemp -d)
+        trap 'rm -rf "${TMPDIR}"' EXIT
+        curl -fsSL "https://github.com/ip7z/7zip/releases/download/26.07/7z2607-linux-x64.tar.xz" -o "${TMPDIR}/7z.tar.xz"
+        echo "727abe35ce156da6eb45c369467e2d10ca22939b647fe5c011745d9556a55615  ${TMPDIR}/7z.tar.xz" | sha256sum -c -
+        tar -xJf "${TMPDIR}/7z.tar.xz" -C "${TMPDIR}" 7zz
+        install -Dm0755 "${TMPDIR}/7zz" /usr/bin/7zz
+        ln -sf 7zz /usr/bin/7z
+        /usr/bin/7zz --help >/dev/null
 
   # 3. Shared default Flathub apps (system scope avoids duplicate apps/runtimes with Bluefin)
   - type: default-flatpaks
@@ -37,6 +52,7 @@ modules:
           - io.github.flattool.Ignition
           - com.xnview.XnViewMP
           - com.github.tchx84.Flatseal
+          - io.github.peazip.PeaZip
       - scope: user
 
   # 4. Ubuntu Google Font

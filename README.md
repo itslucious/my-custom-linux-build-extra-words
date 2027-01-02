@@ -8,9 +8,9 @@ Custom **Bluefin** atomic Linux images built with [BlueBuild](https://blue-build
 ---
 
 ## Shared Core (Both Editions)
-- **Branding & Desktop Polish:** Calico cat-butt logo across Settings → About, top-left menu, login screen, and `fastfetch`, plus white cat-face Plymouth boot splash (`rhgb quiet plymouth.ignore-serial-consoles`, `ShowDelay=0`), Light Mode desktop with **always-dark classic terminal colors** (Ghostty & Ptyxis), fractional display scaling (`scale-monitor-framebuffer`), and AC lid-close/idle sleep disabled.
+- **Branding & Desktop Polish:** Calico cat-butt logo across Settings → About, top-left menu, login screen, and `fastfetch`, plus larger (`250×252 px`) white cat-face Plymouth boot splash (`rhgb quiet plymouth.ignore-serial-consoles`, `ShowDelay=0`), one-time GRUB resolution auto-match (`butt-linux-grub-res.service` → `/boot/grub2/user.cfg`), Light Mode desktop with **always-dark classic terminal colors** (Ghostty & Ptyxis), fractional display scaling (`scale-monitor-framebuffer`), and AC lid-close/idle sleep disabled.
 - **Smart Online Flatpaks:** Blind 30-second boot timers disabled; a NetworkManager hook (`90-butt-linux-flatpaks`) stays silent offline and installs default apps once online, backed by `ujust setup-apps` and `ujust butt-stuff`.
-- **Apps & Extensions:** Firefox, Brave, VLC, Discord, Jellyfin Desktop, Steam, ProtonPlus, BudsLink, Mission Center, Ignition, XnView MP (native `.cbz` browsing), Flatseal, Ubuntu font, WireGuard (`wireguard-tools`), and auto-enabled Clipboard Indicator, Caffeine, and Tiling Shell.
+- **Apps & Extensions:** Firefox, Brave, VLC, Discord, Jellyfin Desktop, Steam, ProtonPlus, BudsLink, Mission Center, Ignition, XnView MP (native `.cbz` browsing), Flatseal, **PeaZip** (GUI archive manager), Ubuntu font, WireGuard (`wireguard-tools`), full official unstripped **7-Zip** (`7zz` / `7z` v26.07) with a Windows-style GNOME Files right-click menu (`Open Archive (PeaZip)`, `Extract Here`, `Extract to "<name>/"`, `Extract to...`, `Add to .7z/.zip` — including split `.7z.001`/`.002` and RAR5), and auto-enabled Clipboard Indicator, Caffeine, and Tiling Shell.
 - **Stability Guardrail:** GNOME's background file indexer (`localsearch-3`) is capped (`512 MB` RAM, `0` swap, `30%` CPU) with external/removable drive indexing turned off by default (toggleable anytime in **Settings → Search → Search Locations**).
 - **Custom `ujust` Helpers:** `ujust butt-stuff`, `ujust setup-apps`, `ujust health` (edition-aware), `ujust clean-usb` / `ujust clean-disk`, `ujust install-antigravity`, `ujust setup-python`, and `ujust guide`.
 
@@ -38,7 +38,7 @@ Custom **Bluefin** atomic Linux images built with [BlueBuild](https://blue-build
 - **Mouse-Only Bed-TV On-Screen Keyboard:**
   - Enabled on GDM login/lock screens (`99-butt-linux-gdm-osk`)
   - Native Wayland + `text-input-v3` overrides for Firefox and Brave Flatpaks
-  - Custom GNOME 51 **1-click top-bar Keyboard button** (`butt-linux-osk-button@butt-linux`: left-click shows/hides keyboard without stealing cursor focus; right-click toggles auto-popup)
+  - Custom GNOME 51 **1-click top-bar Keyboard button** (`butt-linux-osk-button@butt-linux`: left-click shows/hides keyboard and resumes auto-popup without stealing cursor focus; right-click toggles auto-popup; stays visible and auto-pauses when typing on a real physical keyboard)
   - Built-in **GSConnect** support for pairing Android **KDE Connect** as a wireless phone keyboard/remote
 - **SSD & Gaming Defaults:** Persistent logs, automatic background updates (`uupd.timer`) + `fwupd` enabled alongside `ujust butt-stuff`, and **Heroic Games Launcher** (`com.heroicgameslauncher.hgl`).
 

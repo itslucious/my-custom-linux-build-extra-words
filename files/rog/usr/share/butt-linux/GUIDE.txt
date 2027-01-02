@@ -10,10 +10,11 @@ or by running `ujust guide` in the Terminal.
 1. FIRST-BOOT CHECKLIST
 ------------------------------------------------------------------------
 [ ] Default Flatpak Apps (auto-installs once online):
-    Connect to Wi-Fi and your 13 default apps (including Firefox, Brave,
-    Steam, Heroic Games Launcher, ProtonPlus, Flatseal, VLC, Discord,
-    Jellyfin, BudsLink, Mission Center, Ignition, XnView MP) will
-    install automatically in the background once Flathub is reachable.
+    Connect to Wi-Fi and your 14 default apps (including Firefox, Brave,
+    Steam, Heroic Games Launcher, ProtonPlus, Flatseal, PeaZip, VLC,
+    Discord, Jellyfin, BudsLink, Mission Center, Ignition, XnView MP)
+    will install automatically in the background once Flathub is
+    reachable.
     To watch live progress or repair anytime, run:
       ujust setup-apps
     (Running `ujust butt-stuff` will also install any missing apps.)
@@ -23,9 +24,10 @@ or by running `ujust guide` in the Terminal.
       open the screen keyboard (or click the Accessibility icon in the
       top bar).
     - Desktop (Firefox, Brave, Steam, any app): click the Keyboard icon
-      in the top bar (left-click = show/hide keyboard without losing
-      cursor focus; right-click = toggle auto-popup on/off when using
-      the physical laptop keyboard while traveling).
+      in the top bar (left-click = show/hide keyboard and resume
+      auto-popup without losing cursor focus; right-click = toggle
+      auto-popup on/off). The icon stays visible and automatically
+      hides/pauses when you type on a real physical keyboard.
 
 [ ] Phone Keyboard & Bed Remote (GSConnect — built right into Bluefin!):
     1. Install the free "KDE Connect" app on your Android phone.
@@ -71,9 +73,13 @@ or by running `ujust guide` in the Terminal.
       ujust install-antigravity
       ujust setup-python
 
-[ ] Image Viewer & .cbz Files:
-    Open XnView MP (Browser Mode) to browse .cbz archives like folders.
-    To make it default: right-click an image -> Open With -> Always use.
+[ ] Image Viewer, .cbz & 7-Zip Archives:
+    - Open XnView MP (Browser Mode) to browse .cbz archives like folders.
+      To make it default: right-click an image -> Open With -> Always use.
+    - Right-click any archive (including split .7z.001/.002 or .rar) in
+      Files -> "7-Zip" to Open Archive (PeaZip), Extract Here, Extract to
+      folder, or Extract to... (powered by full official `7zz`). Right-
+      click normal files/folders to Add to .7z or .zip.
 
 
 2. CUSTOM `ujust` COMMANDS (RUN IN TERMINAL)

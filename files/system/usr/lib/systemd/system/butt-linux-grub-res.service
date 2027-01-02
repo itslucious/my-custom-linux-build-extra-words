@@ -1,0 +1,11 @@
+[Unit]
+Description=Match Butt Linux GRUB resolution to internal display once
+After=local-fs.target systemd-udevd.service
+ConditionPathExists=!/var/lib/butt-linux/grub-res-done
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /usr/libexec/butt-linux-grub-res.sh
+
+[Install]
+WantedBy=multi-user.target

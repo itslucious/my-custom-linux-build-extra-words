@@ -29,6 +29,7 @@ modules:
     system:
       enabled:
         - butt-linux-grow-root.service
+        - butt-linux-grub-res.service
       disabled:
         - uupd.timer
         - system-flatpak-setup.timer
