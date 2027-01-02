@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=ROG Game Mode
+Comment=Performance fan profile and restore keyboard lighting for gaming
+Exec=/usr/bin/bash -lc 'ujust game-mode'
+Icon=input-gaming
+Terminal=false
+Type=Application
+Categories=System;Settings;

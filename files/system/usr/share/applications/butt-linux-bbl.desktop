@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Butt Linux BBL (Update)
+Comment=Preview and install Butt Linux updates and missing default apps
+Exec=/usr/bin/bash -lc 'ujust bbl; echo ""; read -r -p "Press Enter to close..."'
+Icon=butt-linux
+Terminal=true
+Type=Application
+Categories=System;Settings;

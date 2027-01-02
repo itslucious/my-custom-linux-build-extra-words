@@ -1,6 +1,14 @@
 # Butt Linux custom ujust helper commands
 # Run `ujust --choose` for an interactive menu, or `ujust <command>` directly.
 
+# Preview missing default Flatpaks, pending OS/Flatpak/Homebrew updates, then confirm (aka `ujust butt-stuff`)
+bbl:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo ">>> Scheduling your Brazilian Butt Lift..."
+    echo ""
+    exec ujust butt-stuff
+
 # Preview missing default Flatpaks, pending OS/Flatpak/Homebrew updates, then confirm before installing/updating
 butt-stuff:
     #!/usr/bin/env bash
@@ -223,8 +231,8 @@ health:
         fi
         if command -v asusctl >/dev/null 2>&1; then
             echo ">>> ASUS ROG Controls (asusctl):"
-            asusctl profile -p 2>/dev/null | sed 's/^/  /' || true
-            asusctl -c 2>/dev/null | sed 's/^/  /' || true
+            asusctl profile get 2>/dev/null | sed 's/^/  /' || true
+            asusctl battery info 2>/dev/null | sed 's/^/  /' || true
             echo ""
         fi
     fi
@@ -299,8 +307,211 @@ clean-usb:
     echo ">>> Remaining Disk Space:"
     df -h / /var/home 2>/dev/null || df -h /
 
+# Alias for health check (system, GPU/ROG controls, battery, temps)
+butt-check: health
+
 # Alias for clean-usb on internal-SSD installations
 clean-disk: clean-usb
+
+# Cheeky alias for clean-usb / clean-disk (frees unused Flatpaks, Homebrew cache & Podman leftovers)
+wipe:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    echo ">>> Wiping Butt Linux clean..."
+    echo ""
+    exec ujust clean-usb
+
+# Interactive rollback helper (shows current vs fallback OS deployment and confirms `bootc rollback`)
+back-it-up:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    echo "=========================================="
+    echo "  Butt Linux -- Back It Up (Rollback)"
+    echo "=========================================="
+    echo ""
+    bootc status || sudo bootc status || true
+    echo ""
+
+    read -r -p "Roll back to the previous OS deployment on next reboot? [y/N] " REPLY
+    if [[ ! "${REPLY}" =~ ^[Yy]$ ]]; then
+        echo "Cancelled -- staying on current OS deployment."
+        exit 0
+    fi
+
+    echo ""
+    sudo bootc rollback
+    echo ""
+    echo "Done! Reboot whenever you are ready to boot into the previous deployment."
+
+# Quiet fans & turn keyboard/Aura RGB off for bed-TV viewing (or power-saver on non-ROG laptops)
+bed-mode:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    if command -v asusctl >/dev/null 2>&1; then
+        echo ">>> Switching ASUS ROG to Bed Mode (Quiet profile, LEDs off)..."
+        asusctl profile set Quiet || true
+        asusctl leds set off || true
+        if command -v notify-send >/dev/null 2>&1; then
+            notify-send -a "Butt Linux" -i weather-clear-night "ROG Bed Mode Active" "Quiet fan profile enabled and keyboard/Aura RGB turned off." || true
+        fi
+        echo "Bed Mode enabled."
+    elif command -v powerprofilesctl >/dev/null 2>&1; then
+        echo ">>> Switching power profile to power-saver..."
+        powerprofilesctl set power-saver || true
+        if command -v notify-send >/dev/null 2>&1; then
+            notify-send -a "Butt Linux" -i weather-clear-night "Bed Mode Active" "Power profile set to power-saver." || true
+        fi
+        echo "Bed Mode enabled (power-saver)."
+    else
+        echo "No supported power/RGB control tool found (asusctl or powerprofilesctl)."
+        exit 1
+    fi
+
+# Performance fans & keyboard lighting back on for gaming (or performance profile on non-ROG laptops)
+game-mode:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    if command -v asusctl >/dev/null 2>&1; then
+        echo ">>> Switching ASUS ROG to Game Mode (Performance profile, LEDs med)..."
+        asusctl profile set Performance || true
+        asusctl leds set med || true
+        if command -v notify-send >/dev/null 2>&1; then
+            notify-send -a "Butt Linux" -i input-gaming "ROG Game Mode Active" "Performance fan profile enabled and keyboard lighting restored." || true
+        fi
+        echo "Game Mode enabled."
+    elif command -v powerprofilesctl >/dev/null 2>&1; then
+        echo ">>> Switching power profile to performance..."
+        powerprofilesctl set performance || true
+        if command -v notify-send >/dev/null 2>&1; then
+            notify-send -a "Butt Linux" -i input-gaming "Game Mode Active" "Power profile set to performance." || true
+        fi
+        echo "Game Mode enabled (performance)."
+    else
+        echo "No supported power/RGB control tool found (asusctl or powerprofilesctl)."
+        exit 1
+    fi
+
+# Interactively switch GRUB boot menu resolution in /boot/grub2/user.cfg (no NVRAM/BIOS changes)
+grub-res:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    GRUB_DIR="/boot/grub2"
+    USER_CFG="${GRUB_DIR}/user.cfg"
+    MARKER="/var/lib/butt-linux/grub-res-done"
+    BEGIN_TAG="# BEGIN BUTT LINUX GRUB RES"
+    END_TAG="# END BUTT LINUX GRUB RES"
+
+    if [[ ! -d "${GRUB_DIR}" ]]; then
+        echo "ERROR: ${GRUB_DIR} not found on this system."
+        exit 1
+    fi
+
+    DETECTED_RES=""
+    for status_file in /sys/class/drm/card*-eDP-*/status; do
+        [[ -f "${status_file}" ]] || continue
+        if [[ "$(cat "${status_file}" 2>/dev/null || true)" != "connected" ]]; then
+            continue
+        fi
+        mode_file="$(dirname "${status_file}")/modes"
+        [[ -f "${mode_file}" ]] || continue
+        mode="$(head -n 1 "${mode_file}" 2>/dev/null || true)"
+        if [[ "${mode}" =~ ^[0-9]{3,5}x[0-9]{3,5}$ ]]; then
+            DETECTED_RES="${mode}"
+            break
+        fi
+    done
+
+    CURRENT_GFXMODE="default (not set)"
+    if sudo test -f "${USER_CFG}"; then
+        found=$(sudo grep -Eo '^[[:space:]]*set[[:space:]]+gfxmode=["'\'']?[^"'\''[:space:]]+["'\'']?' "${USER_CFG}" | tail -n 1 || true)
+        if [[ -n "${found}" ]]; then
+            CURRENT_GFXMODE="${found}"
+        fi
+    fi
+
+    if [[ -n "${DETECTED_RES}" ]]; then
+        NATIVE_TARGET="${DETECTED_RES},auto"
+        NATIVE_LABEL="Native internal panel (${NATIVE_TARGET} — crisp, smaller text)"
+    else
+        NATIVE_TARGET="auto"
+        NATIVE_LABEL="Auto-detect (auto)"
+    fi
+
+    echo "=========================================="
+    echo "  Butt Linux -- GRUB Menu Resolution"
+    echo "=========================================="
+    echo "Current setting: ${CURRENT_GFXMODE}"
+    echo ""
+    echo "  1) ${NATIVE_LABEL}"
+    echo "  2) 1280x800,auto  (larger, easy to read from bed)"
+    echo "  3) 1024x768,auto  (extra-large text)"
+    echo "  4) Cancel"
+    echo ""
+    read -r -p "Choose an option [1-4]: " CHOICE
+
+    case "${CHOICE}" in
+        1) TARGET_GFXMODE="${NATIVE_TARGET}" ;;
+        2) TARGET_GFXMODE="1280x800,auto" ;;
+        3) TARGET_GFXMODE="1024x768,auto" ;;
+        4|*) echo "Cancelled -- GRUB resolution unchanged."; exit 0 ;;
+    esac
+
+    TMP_CFG=$(mktemp)
+    trap 'rm -f "${TMP_CFG}"' EXIT
+
+    if sudo test -f "${USER_CFG}"; then
+        sudo awk -v b="${BEGIN_TAG}" -v e="${END_TAG}" '
+            $0 == b { skip = 1; next }
+            $0 == e { skip = 0; next }
+            !skip { print }
+        ' "${USER_CFG}" > "${TMP_CFG}"
+        if [[ -s "${TMP_CFG}" ]]; then
+            printf '\n' >> "${TMP_CFG}"
+        fi
+    fi
+
+    cat <<EOF >> "${TMP_CFG}"
+    ${BEGIN_TAG}
+    insmod all_video
+    insmod gfxterm
+    if [ -f \$prefix/fonts/unicode.pf2 ]; then
+      loadfont \$prefix/fonts/unicode.pf2
+    fi
+    set gfxmode=${TARGET_GFXMODE}
+    set gfxpayload=keep
+    terminal_output gfxterm
+    ${END_TAG}
+    EOF
+
+    sudo install -m 0644 "${TMP_CFG}" "${USER_CFG}"
+    sudo mkdir -p "$(dirname "${MARKER}")"
+    sudo touch "${MARKER}"
+
+    echo ""
+    echo "Updated ${USER_CFG} to gfxmode=${TARGET_GFXMODE}."
+    echo "You will see the new GRUB resolution on your next reboot."
+
+# Print the calico cat-butt ANSI logo and a quick 1-line status summary
+meow:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -f /usr/share/butt-linux/fastfetch-logos/butt-linux ]]; then
+        cat /usr/share/butt-linux/fastfetch-logos/butt-linux
+        echo ""
+    fi
+    EDITION="Butt Linux"
+    if [[ -f /etc/systemd/journald.conf.d/00-butt-linux-volatile.conf ]]; then
+        EDITION="Butt Linux (ThinkPad USB)"
+    elif command -v asusctl >/dev/null 2>&1; then
+        EDITION="Butt Linux (ASUS ROG SSD)"
+    fi
+    KERNEL=$(uname -r)
+    UPTIME=$(uptime -p 2>/dev/null || echo "up")
+    echo "meow. ${EDITION} | kernel ${KERNEL} | ${UPTIME}"
 
 # Install or update the official Google Antigravity Linux .tar.gz from ~/Downloads
 install-antigravity:

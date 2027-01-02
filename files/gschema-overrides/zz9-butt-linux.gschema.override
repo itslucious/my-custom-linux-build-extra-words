@@ -1,7 +1,13 @@
 [org.gnome.desktop.interface]
+accent-color='orange'
 show-battery-percentage=true
 clock-format='12h'
 clock-show-weekday=true
+
+[org.gnome.desktop.background]
+picture-uri='file:///usr/share/backgrounds/butt-linux/butt-linux-light.png'
+picture-uri-dark='file:///usr/share/backgrounds/butt-linux/butt-linux-dark.png'
+picture-options='zoom'
 
 [org.gnome.desktop.peripherals.touchpad]
 tap-to-click=true

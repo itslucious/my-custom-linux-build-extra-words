@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd">
+<wallpapers>
+  <wallpaper deleted="false">
+    <name>Butt Linux</name>
+    <filename>/usr/share/backgrounds/butt-linux/butt-linux-light.png</filename>
+    <filename-dark>/usr/share/backgrounds/butt-linux/butt-linux-dark.png</filename-dark>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+    <pcolor>#f6f0e7</pcolor>
+    <scolor>#1b1b1d</scolor>
+  </wallpaper>
+</wallpapers>
